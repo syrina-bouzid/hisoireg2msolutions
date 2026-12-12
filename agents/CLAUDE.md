@@ -55,7 +55,7 @@ Avant toute modification, dans cet ordre :
 - [x] Socle : mesures en code
 - [x] Transcription
 - [x] Scénariste
-- [ ] Analyse pédagogique
+- [x] Analyse pédagogique
 - [ ] Choix de l'API d'image
 - [ ] Illustrateur
 - [ ] Relecteur
