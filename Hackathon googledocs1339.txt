@@ -1,0 +1,324 @@
+﻿1. L'idée générale : un studio de création multi-agents
+Le fonctionnement du système
+Fiche de l'enfant + univers + historique
+Personnage, niveau de lecture, choix précédent, avis
+Agent scénariste
+Construit la trame du chapitre et ses événements
+Agent rédacteur
+Dialogue et narration
+Agent illustrateur
+Personnages et scènes
+Agent adaptateur
+Ajuste la difficulté au niveau de lecture
+Agent évaluateur / relecteur
+Évalue l'histoire, le niveau, la cohérence et les visuels
+(Score suffisant)
+Chapitre validé
+(Score insuffisant)
+Nouvelle itération
+Une précision importante : les agents ne doivent pas tous repartir de zéro à chaque itération. Le relecteur doit transmettre des remarques ciblées à l'agent responsable de la faiblesse constatée.
+
+
+
+
+2. Les agents 
+
+
+Je partirais sur cinq agents principaux.
+1. Agent scénariste
+Il décide de ce qui va arriver. Il reçoit le résumé précédent, le choix de l'enfant et les caractéristiques du héros.
+Sa sortie : un plan structuré du chapitre, les scènes, les événements importants et les possibilités pour la suite.
+________________
+
+
+2. Agent rédacteur
+Il transforme le scénario en véritable histoire.
+Il doit distinguer :
+* La narration destinée au parent.
+* Les dialogues du héros destinés à l'enfant.
+* Les dialogues des autres personnages.
+Il doit aussi créer du suspense et une envie de lire la prochaine lettre.
+________________
+
+
+3. Agent illustrateur
+Il génère les illustrations en respectant une fiche visuelle permanente du héros.
+Il reçoit :
+* La description physique.
+* Une image de référence.
+* Le style graphique.
+* La description de la scène à illustrer.
+Il doit produire le même personnage dans différentes situations.
+________________
+
+
+
+
+
+
+
+
+4. Agent adaptateur pédagogique
+C'est un agent particulièrement intéressant.
+Il adapte le texte au niveau réel de l'enfant :
+* Longueur des phrases.
+* Complexité du vocabulaire.
+* Nombre de mots difficiles.
+* Longueur des dialogues.
+* Proportion de texte lue par l'enfant.
+Il prend également en compte son avis précédent : trop facile, parfait ou trop difficile.
+________________
+
+
+5. Agent évaluateur
+Il joue le rôle du contrôle qualité.
+Il vérifie :
+* La cohérence narrative.
+* Le respect du choix.
+* L'adaptation à l'âge.
+* L'envie de connaître la suite.
+* La cohérence des illustrations avec la fiche du héros.
+Il produit une note et des remarques précises.
+Une possibilité supplémentaire : faire intervenir un agent scénariste et un agent rédacteur dans une boucle de collaboration. Le scénariste définit les événements, le rédacteur écrit, puis le scénariste vérifie que le texte respecte bien son intention.
+3. la mémoire de l'histoire
+C'est probablement l'un des points sur lesquels vous pouvez vous démarquer.
+Le problème d'un LLM est qu'il peut facilement oublier des éléments ou introduire des contradictions lorsqu'on génère plusieurs chapitres.
+Je vous conseille de ne pas conserver uniquement le texte des lettres précédentes.
+Créez une véritable mémoire structurée.
+
+
+
+
+
+
+Par exemple, pour Léo :
+Mémoire narrative – Léo
+(Chapitre 3 terminé)
+Personnages
+* Léo : chevalier prudent et curieux.
+* Tom : son écuyer et ami.
+* Moustache : son chat.
+Événements établis
+* La couronne de la Reine Dupuis a disparu.
+* Moustache a découvert une trappe sous la tour.
+* Léo et Tom cherchent à comprendre ce qui s'est passé.
+Informations à ne pas contredire
+* La couronne n'a pas encore été retrouvée.
+* Moustache accompagne les deux héros.
+* Léo est prudent, il ne prend pas de risques sans réfléchir.
+Choix précédent
+- Descendre par la trappe.
+État actuel de l'histoire
+- Les héros viennent de découvrir un passage souterrain.
+Vous pouvez stocker cela sous forme de JSON.
+Exemple de structure :
+story_memory = {    "hero": {        "name": "Léo",        "personality": ["prudent", "curieux"],        "appearance": "Cheveux bruns bouclés..."    },    "characters": ["Tom", "Moustache"],    "events": [        "La couronne a disparu",        "Une trappe a été découverte"    ],    "unresolved_questions": [        "Qui a volé la couronne ?"    ],    "previous_choice": "Descendre par la trappe",    "current_chapter": 4}
+Mon idée : à la fin de chaque chapitre, un agent mémorisateur extrait les événements importants et actualise cette mémoire.
+Vous avez ainsi deux niveaux :
+* Une mémoire narrative détaillée.
+* Un résumé court transmis aux agents pour la génération suivante.
+C'est une utilisation intéressante des techniques de structuration de données et de traitement du langage.
+4. Comment faire fonctionner la boucle de correction ?
+C'est une fonctionnalité centrale du défi.
+Je vous déconseille de simplement demander au relecteur : « Est-ce que cette histoire est bonne ? ».
+Il faut une grille d'évaluation explicite.
+Voici un exemple :
+Critère
+	Pondération
+	Envie de lire la suite
+	25 %
+	Cohérence narrative
+	25 %
+	Respect du choix
+	15 %
+	Niveau de lecture
+	15 %
+	Adaptation à l'âge
+	10 %
+	Cohérence des illustrations
+	10 %
+	Le score est calculé sur 100.
+Exemple :
+Itération 1 (À corriger)
+67/100
+Remarques du relecteur
+* Le choix de l'enfant est respecté.
+* Le vocabulaire est trop complexe.
+* Le chapitre manque de suspense.
+* L'illustration ne respecte pas suffisamment la description du héros.
+
+________________
+
+Itération 2 (Validé)
+91/100
+Exemple fictif de progression, pas un résultat de génération réelle.
+Le relecteur doit retourner quelque chose de structuré :
+evaluation = {    "score": 67,    "criteria": {        "engagement": 15,        "coherence": 23,        "choice": 15,        "reading_level": 6,        "age_suitability": 10,        "visual_consistency": 8    },    "feedback": [        "Simplifier le vocabulaire",        "Ajouter un élément de suspense",        "Corriger l'apparence du héros"    ],    "agents_to_revise": [        "writer",        "illustrator"    ]}
+Le workflow utilise ensuite agents_to_revise pour ne relancer que les agents concernés.
+C'est plus efficace et moins coûteux que de tout régénérer.
+Attention : un LLM jugeant un autre LLM ne garantit pas la qualité. Je mettrais aussi des contrôles automatiques en Python : nombre de mots, longueur moyenne des phrases, mots difficiles, présence du choix dans le chapitre, respect des informations de la mémoire, etc.
+5. Comment garantir que le héros reste reconnaissable ?
+C'est un gros enjeu du défi, et probablement l'une des difficultés techniques les plus intéressantes.
+Je vous conseille de créer un système en deux étapes.
+Étape A – Création de la référence
+Avant le premier chapitre, vous générez une illustration de référence à partir de la fiche du héros.
+Elle définit :
+   * Les traits du visage.
+   * La couleur et la forme des cheveux.
+   * Les vêtements.
+   * Les accessoires.
+   * Les proportions.
+   * Le style graphique.
+Étape B – Génération des scènes
+À chaque chapitre, l'agent illustrateur reçoit cette référence et génère les nouvelles scènes en utilisant une fonctionnalité de référence d'image ou d'édition d'image du modèle choisi.
+Il faut éviter de simplement redécrire le personnage à chaque génération : cela augmente les risques de dérive visuelle.
+Je ferais également conserver une fiche de personnage immuable, qui ne peut être modifiée que si l'histoire prévoit explicitement un changement d'apparence.
+6. Les technologies que vous pourriez utiliser
+Pour une journée de hackathon, je privilégierais une architecture assez légère.
+Besoin
+	Technologies possibles
+	Orchestration des agents
+	Python + LangGraph
+	Génération de texte
+	API d'un LLM
+	Génération d'images
+	API d'un modèle de génération d'images
+	Mémoire
+	JSON + SQLite
+	Contrôle qualité
+	Python + LLM évaluateur
+	Interface de démonstration
+	Streamlit
+	Export de lettres
+	HTML / CSS vers PDF
+	Pourquoi LangGraph ?
+Parce que vous avez un workflow avec des embranchements, des retours en arrière, une mémoire et des boucles. C'est particulièrement adapté à ce type de problème.
+LangChain seul peut aussi fonctionner, mais je trouve LangGraph plus pertinent pour représenter explicitement le cycle génération → évaluation → correction.
+Autre possibilité : une orchestration Python classique avec des fonctions et des conditions. Pour un hackathon, ne passez pas trois heures à mettre en place un framework si une architecture simple suffit.
+7. Comment organiser concrètement le développement ?
+Je vous propose de travailler dans cet ordre. Il faut absolument éviter de commencer par le backoffice.
+Plan de développement du prototype
+   1. Étape 1 – Construire les données
+Créer les fiches fictives des héros, la mémoire narrative et les paramètres de génération.
+(Indispensable)
+   2. Étape 2 – Développer les agents
+Créer les prompts et les fonctions Python pour le scénariste, le rédacteur, l'adaptateur, l'illustrateur et le relecteur.
+   3. Étape 3 – Construire l'orchestration
+Relier les agents, gérer les retours du relecteur et les itérations, enregistrer les scores.
+   4. Étape 4 – Tester deux choix
+Générer deux versions différentes d'un même chapitre, à partir de la même situation initiale.
+   5. Étape 5 – Générer les illustrations
+Vérifier que le héros reste identifiable sur au moins deux images.
+   6. Étape 6 – Interface et démonstration
+Afficher l'histoire, les illustrations, les scores, les itérations et les coûts.
+8. Une idée pour vous démarquer : le moteur narratif à embranchements
+J'ai une proposition que je trouve particulièrement intéressante.
+Au lieu de laisser le LLM inventer librement toute l'histoire à chaque chapitre, vous pourriez lui imposer une structure narrative avec :
+      * Un objectif principal.
+      * Un obstacle.
+      * Une découverte.
+      * Une conséquence du choix de l'enfant.
+      * Un élément de suspense final.
+Ainsi, le LLM dispose d'une certaine liberté créative, mais il respecte une architecture narrative.
+Et surtout, le choix de l'enfant doit avoir une véritable conséquence.
+Prenons l'exemple de Léo.
+Deux histoires, un même héros
+Situation initiale : Léo a découvert une trappe sous la tour du château. La couronne de la Reine a disparu.
+Que choisit Léo ?
+1. Descendre dans la trappe avec Tom.
+2. Prévenir la Reine avant de descendre.
+Mini-maquette illustrative : les deux branches sont des exemples de scénarios, pas des chapitres générés.
+Ce système peut ensuite enrichir la mémoire narrative : selon le choix, l'histoire conserve des événements différents.
+Vous pouvez même prévoir des conséquences à long terme. Un personnage rencontré dans une branche peut réapparaître plusieurs chapitres plus tard.
+C'est ce qui donnera l'impression à l'enfant que ses décisions comptent réellement.
+9. Les idées bonus que je garderais sous le coude
+Voici les fonctionnalités qui pourraient apporter une vraie valeur ajoutée :
+Fonctionnalité
+	Intérêt
+	Mémoire narrative structurée
+	Éviter les incohérences entre chapitres
+	Détection de difficulté
+	Adapter automatiquement la lecture
+	Génération d'énigmes
+	Donner envie de découvrir la lettre suivante
+	Personnages secondaires persistants
+	Donner de la profondeur à l'histoire
+	Agent de mise en page
+	Produire une lettre imprimable
+	Historique des générations
+	Comparer les itérations et les coûts
+	Réutilisation des branches
+	Économiser des générations lorsque des choix sont identiques
+	Ma préférence serait de développer la mémoire narrative et le moteur à embranchements avant les fonctionnalités bonus.
+10. Comment répartir le travail dans votre équipe ?
+Si vous êtes cinq, je ferais cette répartition :
+Personne
+	Responsabilité
+	1
+	Orchestration Python / LangGraph
+	2
+	Agents scénariste et rédacteur
+	3
+	Adaptateur pédagogique et évaluateur
+	4
+	Génération d'images et cohérence visuelle
+	5
+	Interface Streamlit, mémoire et suivi des coûts
+	Évidemment, la personne responsable de l'interface doit aussi contribuer à l'intégration, et les prompts doivent être testés collectivement.
+________________
+
+
+11. Ce que je ferais personnellement à votre place
+Je pense qu'il y a un domaine sur lequel tu pourrais prendre une vraie responsabilité dans le projet : la qualité linguistique et narrative des histoires générées.
+Tu as déjà travaillé sur :
+      * L'analyse linguistique et sémantique de prompts d'étudiants.
+      * Le traitement de données textuelles avec Python.
+      * Les embeddings.
+      * L'analyse de corpus.
+      * Les LLM et les notions de RAG.
+Tu pourrais exploiter ces compétences pour développer trois briques intéressantes :
+A. L'évaluation linguistique
+Développer un petit module Python qui calcule :
+      * Le nombre de mots.
+      * La longueur moyenne des phrases.
+      * La proportion de mots complexes.
+      * La diversité lexicale.
+      * La répartition narration/dialogues.
+      * La proportion de texte attribuée à l'enfant.
+B. La cohérence narrative
+Comparer les informations du nouveau chapitre à la mémoire de l'histoire.
+Vous pourriez utiliser des embeddings pour retrouver les événements et les informations précédentes les plus pertinents, puis demander au relecteur de vérifier les contradictions.
+Attention, les embeddings servent à retrouver des informations proches sémantiquement, pas à prouver que deux événements sont cohérents.
+C. Le système d'évaluation
+Concevoir une grille de notation, des critères mesurables et un mécanisme de correction ciblée.
+C'est une contribution qui combine TAL, Python et IA générative, et qui va bien au-delà de la simple rédaction de prompts.
+________________
+
+
+Mes trois questions stratégiques pour avancer
+Je voudrais qu'on construise quelque chose de réellement réalisable en une journée, plutôt que de partir sur une architecture trop ambitieuse.
+1. Vous êtes combien dans l'équipe ?
+2 personnes
+3 personnes
+4 personnes
+5 personnes
+6 personnes ou plus
+________________
+
+
+2. Quelle partie aimerais-tu prendre en charge ?
+Python, architecture et orchestration
+TAL, analyse linguistique et évaluation
+Conception des agents et prompts
+Génération d'images
+Interface et backoffice
+Je ne sais pas encore
+________________
+
+
+3. Vous avez déjà choisi vos technologies ?
+LangGraph / LangChain
+CrewAI
+Python sans framework multi-agents
+Pas encore, on est libres
+[Valider]

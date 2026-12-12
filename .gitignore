@@ -6,7 +6,17 @@ agents/sorties/*
 # Référence locale non versionnée
 agents/docs/CHANTIER.md
 
-# Caches Python et pytest
+# Backend & Python
+.env
+.venv/
+output/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Application Android
+android/.gradle/
+android/.kotlin/
+android/app/build/
+android/local.properties
+*.zip
