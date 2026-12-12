@@ -27,6 +27,27 @@ Périmètre : uniquement le dossier agents/. Seule exception : le .gitignore à 
 - Présence de .env et de .venv/ (existence seulement, sans lire le contenu)
 - Dernière ligne cochée de « État d'avancement »
 
+## Démarrage de session
+
+Avant toute modification, dans cet ordre :
+
+1. Points de contrôle au démarrage (section ci-dessus).
+2. Présence de docs/CHANTIER.md et de docs/RECETTE.md. Si l'un manque : arrêt et signalement, sans rien recréer.
+3. main à jour depuis origin (avance rapide uniquement), puis branche de la session créée depuis main.
+4. Relecture des sections de docs/CHANTIER.md liées à la session. En cas de contradiction avec le prompt : arrêt et signalement avant d'agir.
+
+## Fin de session
+
+1. Les trois commandes de vérification ci-dessus passent.
+2. Documentation à jour : README.md, « État d'avancement », docs/RECETTE.md, et .env.example si une variable a été ajoutée.
+3. Compte rendu en cinq rubriques, dans cet ordre :
+   - Fait
+   - Choix à valider
+   - Écarts avec le prompt
+   - Lignes à reporter dans .env
+   - Recette manuelle à exécuter
+4. Pas de /cloturer avant la validation explicite de l'utilisateur.
+
 ## État d'avancement
 
 - [x] Socle : initialisation
