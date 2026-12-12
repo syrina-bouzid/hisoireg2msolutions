@@ -89,15 +89,27 @@ def _mesures_repliques(blocs: list[dict], niveau: str, avis: str | None) -> list
     return resultat
 
 
-def _mesure_longueur(texte_lu: str, minutes: float) -> dict:
+def _calibrage_longueur(fiche: dict) -> dict:
+    # Seule source du calcul de longueur : longueur_cible() pour le Scénariste, la mesure longueur_totale pour le contrôle
+    minutes = fiche["regles_parents"]["duree_lecture_minutes"]
     debit = _parametre("DEBIT_LECTURE_MOTS_MIN", DEBIT_DEFAUT)
     tolerance = _parametre("TOLERANCE_LONGUEUR", TOLERANCE_DEFAUT)
     cible = minutes * debit
-    mini, maxi = round(cible * (1 - tolerance)), round(cible * (1 + tolerance))
+    return {"minutes": minutes, "debit_mots_min": debit, "tolerance": tolerance, "cible": round(cible),
+            "min": round(cible * (1 - tolerance)), "max": round(cible * (1 + tolerance))}
+
+
+def longueur_cible(fiche: dict) -> tuple[int, int, int]:
+    """(minimum, cible, maximum) en mots lus à voix haute, d'après la durée de lecture de la fiche,
+    le débit et la tolérance de .env : exactement les bornes de la mesure longueur_totale."""
+    c = _calibrage_longueur(fiche)
+    return c["min"], c["cible"], c["max"]
+
+
+def _mesure_longueur(texte_lu: str, fiche: dict) -> dict:
+    attendu = _calibrage_longueur(fiche)
     n = compter_mots(texte_lu)
-    attendu = {"minutes": minutes, "debit_mots_min": debit, "tolerance": tolerance,
-               "cible": round(cible), "min": mini, "max": maxi}
-    return _mesure("longueur_totale", n, attendu, mini <= n <= maxi)
+    return _mesure("longueur_totale", n, attendu, attendu["min"] <= n <= attendu["max"])
 
 
 def _mesure_proches(texte_lu: str, proches: list[dict]) -> dict:
@@ -160,7 +172,7 @@ def mesurer(chapitre: dict, fiche: dict, avis: str | None = None) -> dict:
     mesures = [
         *_mesures_structure(chapitre),
         *_mesures_repliques(blocs, fiche["niveau"], avis),
-        _mesure_longueur(texte_lu, regles["duree_lecture_minutes"]),
+        _mesure_longueur(texte_lu, fiche),
         _mesure_proches(texte_lu, fiche.get("supporting_characters", [])),
         *_mesures_interdits(texte_complet, regles.get("interdits", [])),
     ]
