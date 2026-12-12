@@ -104,6 +104,8 @@ Limites :
 
 - Un interdit contenant un espace est une expression (« perte d'un parent ») : il n'est pas mesurable en code, car il peut être évoqué sans ses mots exacts. Il est listé avec la valeur `non_mesurable` et `conforme` à `null`, pour que l'Analyse le juge.
 - Les pluriels irréguliers ne sont pas reconnus : « cheval » ne trouve pas « chevaux », « œil » ne trouve pas « yeux ». Il en va de même pour un mot composé dont une partie a un pluriel irrégulier ou change de forme au pluriel. Les synonymes et les évocations indirectes échappent aussi au code : l'Analyse reste le contrôle de fond.
+- Le pluriel simple produit des faux positifs : un interdit « ver » trouve aussi « vers », la préposition.
+- Les interdits se saisissent sans article dans les compléments de fiche (« ogre », pas « l'ogre ») : « l'ogre » est un seul mot et ne trouve pas « un ogre ».
 
 ## Structure
 
