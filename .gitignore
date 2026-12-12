@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+output/
+android/.gradle/
+android/.kotlin/
+android/app/build/
+android/local.properties
+*.zip

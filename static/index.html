@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#d97706">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/styles.css">
+  <title>Hi'soire — Compagnon Mobile V1</title>
+</head>
+<body data-theme="medieval">
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">✨ Hi'soire</div>
+      <div id="universe-pill" class="pill">🛡️ Médiéval</div>
+    </header>
+
+    <!-- ONGLET 1 : LECTURE (Isolé pour l'enfant de 6 ans) -->
+    <main id="tab-lecture" class="tab-panel active">
+      <div class="hero-card">
+        <div id="chapter-badge" class="chapter-badge">Chapitre 4 · Léo</div>
+        <h1 id="chapter-title" class="chapter-title">Prêt pour l'aventure ?</h1>
+        <p id="chapter-hook" class="chapter-hook">Pose ton téléphone près de ta lettre papier et appuie sur Écouter !</p>
+      </div>
+
+      <!-- Sentier animé cliquable (scrubbing au timecode voulu) -->
+      <section class="trail-section" aria-label="Progression de l'histoire">
+        <div id="trail-track" class="trail-track" role="slider" aria-label="Aller à un moment de l'histoire">
+          <div id="trail-fill" class="trail-fill"></div>
+          <div id="trail-walker" class="trail-walker" title="Ton héros avance">
+            <span id="walker-emoji" class="walker-emoji">🛡️</span>
+          </div>
+          <div class="trail-goal">🏰</div>
+        </div>
+        <div class="time-row">
+          <span id="time-current">0:00</span>
+          <span id="audio-status" class="audio-status">En attente</span>
+          <span id="time-total">0:00</span>
+        </div>
+      </section>
+
+      <!-- Gros boutons adaptés à un enfant de 6 ans -->
+      <section class="kid-controls">
+        <button id="btn-rewind" class="btn-kid btn-secondary" type="button" aria-label="Reculer de 10 secondes">
+          ⏪<span>-10s</span>
+        </button>
+        <button id="btn-play" class="btn-kid btn-primary" type="button" aria-label="Lire ou mettre en pause">
+          <span id="play-icon">▶️</span>
+          <span id="play-label">ÉCOUTER</span>
+        </button>
+        <button id="btn-forward" class="btn-kid btn-secondary" type="button" aria-label="Avancer de 10 secondes">
+          ⏩<span>+10s</span>
+        </button>
+      </section>
+
+      <div class="speed-pills">
+        <button class="speed-chip" data-speed="0.75">🐢 Lent</button>
+        <button class="speed-chip active" data-speed="0.90">🚶 Normal</button>
+        <button class="speed-chip" data-speed="1.15">🐇 Rapide</button>
+      </div>
+
+      <!-- Afficheur de paragraphes cliquables / repère de synchro IRL (optionnel) -->
+      <section id="sync-paragraphs-box" class="card sync-box hidden">
+        <div class="sync-header">
+          <span>📍 Repère paragraphes (clique pour sauter)</span>
+        </div>
+        <div id="sync-paragraphs-list" class="sync-list"></div>
+      </section>
+    </main>
+
+    <!-- ONGLET 2 : ESPACE PARENT (Protégé par PIN) -->
+    <main id="tab-parent" class="tab-panel">
+      <section class="card">
+        <div class="row-between">
+          <h2>👨‍👩‍👧 Droit de regard parent</h2>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-edit-hero" class="btn-mini" type="button">✏️ Modifier</button>
+            <button id="btn-toggle-new-hero" class="btn-mini" type="button">+ Enfant</button>
+          </div>
+        </div>
+
+        <div id="deadline-banner" class="hint" style="margin-top:8px; padding:8px 10px; background:rgba(245,158,11,0.15); border-radius:10px; color:#fde68a;">
+          ⏰ Deadline retour parent : <strong id="deadline-text">Mercredi 18h00</strong> (sinon suite auto-générée)
+        </div>
+
+        <!-- Formulaire création / édition profil enfant (repliable) -->
+        <div id="new-hero-form" class="sub-panel hidden">
+          <h3 id="hero-form-title">Créer le profil de l'enfant</h3>
+          <div class="grid-2">
+            <input id="nh-prenom" class="input" type="text" placeholder="Prénom (ex: Camille)">
+            <input id="nh-age" class="input" type="number" min="5" max="12" value="7" placeholder="Âge">
+          </div>
+          <div class="grid-2">
+            <select id="nh-classe" class="input">
+              <option value="CP">CP</option>
+              <option value="CE1" selected>CE1</option>
+              <option value="CE2">CE2</option>
+              <option value="CM1">CM1</option>
+              <option value="CM2">CM2</option>
+            </select>
+            <select id="nh-univers" class="input">
+              <option value="Médiéval">Médiéval</option>
+              <option value="Espace">Espace</option>
+              <option value="Ninja">Ninja</option>
+              <option value="Aventure">Aventure</option>
+            </select>
+          </div>
+          <input id="nh-niveau" class="input" type="text" placeholder="Niveau de lecture (ex: Lit des phrases courtes)">
+          <input id="nh-apparence" class="input" type="text" placeholder="Apparence (ex: Cheveux bouclés, lunettes vertes)">
+          <input id="nh-caractere" class="input" type="text" placeholder="Caractère (ex: Curieuse, drôle)">
+          <input id="nh-proches" class="input" type="text" placeholder="Proches séparés par des virgules (ex: Papi Luc, chat Filou)">
+          <input id="nh-gouts" class="input" type="text" placeholder="Goûts de l'enfant (ex: Dinosaures, énigmes, dragons)">
+          <input id="nh-valeurs" class="input" type="text" placeholder="Valeurs à transmettre (ex: Entraide, persévérance, écologie)">
+          <button id="btn-create-hero" class="btn-action" type="button">✅ Enregistrer le profil</button>
+        </div>
+
+        <label class="field-label" for="select-situation">Histoire / Épisode en cours</label>
+        <select id="select-situation" class="input"></select>
+
+        <div class="sub-panel" style="margin-top:12px;">
+          <h3>🎙️ Vocal de l'enfant (conditionne le début / la suite)</h3>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button id="btn-record-voice" class="btn-mini" type="button">🎙️ Enregistrer un vocal</button>
+            <span id="voice-rec-status" class="hint">Aucun vocal</span>
+          </div>
+          <audio id="child-voice-preview" controls class="hidden" style="width:100%; height:36px;"></audio>
+          <input id="input-vocal-text" class="input" type="text" placeholder="Résumé de son vocal (ex: Je veux un dragon qui parle !)">
+        </div>
+
+        <label class="field-label" for="input-choice">Choix de l'enfant (ou idée libre)</label>
+        <input id="input-choice" class="input" type="text" placeholder="Ex: Option 1 ou idée libre...">
+
+        <label class="field-label" for="select-avis">👦 Avis de l'enfant sur la dernière histoire</label>
+        <select id="select-avis" class="input">
+          <option value="">Aucun</option>
+          <option value="Trop facile">Trop facile</option>
+          <option value="Parfait">Parfait</option>
+          <option value="Trop dur">Trop dur</option>
+        </select>
+
+        <label class="field-label" for="input-avis-parent">👨‍👩‍👧 Avis du parent (rythme, valeurs transmises, remarques)</label>
+        <textarea id="input-avis-parent" class="input" rows="2" placeholder="Ex: Très bien, mais un peu plus d'entraide entre frères au prochain épisode."></textarea>
+
+        <label class="field-label" for="input-drawing">🎨 Photo du dessin de l'enfant (pour le prochain décor)</label>
+        <input id="input-drawing" class="input" type="file" accept="image/*" capture="environment">
+        <div id="drawing-preview-wrap" class="hidden" style="margin-top:8px;">
+          <img id="drawing-preview" alt="Dessin de l'enfant" style="max-width:100%; max-height:140px; border-radius:10px; border:1px solid rgba(255,255,255,0.2);">
+        </div>
+
+        <button id="btn-generate" class="btn-action" type="button">
+          ✨ Générer le chapitre & l'audio
+        </button>
+        <div id="gen-status" class="status-msg"></div>
+      </section>
+
+      <section id="parent-review-card" class="card hidden">
+        <h3>📄 Contrôle avant impression</h3>
+        <div id="review-metrics" class="metrics-row"></div>
+        <div id="parent-preview" class="preview-box"></div>
+        <a id="btn-open-letter" class="btn-outline" href="#" target="_blank">
+          🖨️ Ouvrir la lettre A4 imprimable
+        </a>
+      </section>
+
+      <!-- Mini Backoffice des envois -->
+      <section class="card">
+        <h3>📦 Suivi des histoires (Backoffice)</h3>
+        <div id="backoffice-list" class="bo-list"></div>
+      </section>
+    </main>
+
+    <!-- ONGLET 3 : PARAMÈTRES & COMPTE (Protégé par PIN) -->
+    <main id="tab-settings" class="tab-panel">
+      <section class="card">
+        <h2>⚙️ Réglages audio & univers</h2>
+
+        <div class="setting-row">
+          <div>
+            <strong>Voix du conteur (Marxnight)</strong>
+            <div class="hint">Fr_Female (Kokoro) · Fr_Male (Piper)</div>
+          </div>
+          <div class="segmented">
+            <button id="voice-female" class="seg-btn active" data-voice="Fr_female" type="button">Fr_Female</button>
+            <button id="voice-male" class="seg-btn" data-voice="Fr_male" type="button">Fr_Male</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Vitesse de lecture</strong>
+            <div class="hint" id="speed-val-label">0.90x</div>
+          </div>
+          <input id="range-speed" type="range" min="0.70" max="1.30" step="0.05" value="0.90">
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Animation sur le sentier</strong>
+            <div class="hint">Personnage animé pendant l'écoute</div>
+          </div>
+          <label class="switch">
+            <input id="toggle-anim" type="checkbox" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Mode Duo Papier</strong>
+            <div class="hint">Pause sur les répliques de l'enfant</div>
+          </div>
+          <label class="switch">
+            <input id="toggle-duo" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Repère texte synchronisé</strong>
+            <div class="hint">Paragraphes cliquables & contrôle IRL</div>
+          </div>
+          <label class="switch">
+            <input id="toggle-sync-text" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Code PIN Parental</strong>
+            <div class="hint">Actuel : <span id="current-pin-display">1212</span></div>
+          </div>
+          <input id="input-new-pin" class="input pin-small" type="password" maxlength="4" inputmode="numeric" placeholder="Nouveau PIN">
+        </div>
+
+        <div class="setting-row column">
+          <strong>Univers visuel de l'application</strong>
+          <div class="universe-grid">
+            <button class="uni-btn active" data-uni="medieval" type="button">🛡️ Médiéval</button>
+            <button class="uni-btn" data-uni="space" type="button">🚀 Espace</button>
+            <button class="uni-btn" data-uni="ninja" type="button">🥷 Ninja</button>
+            <button class="uni-btn" data-uni="adventure" type="button">🧭 Aventure</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fausse interface Compte & Abonnement (POC) -->
+      <section class="card account-card">
+        <div class="row-between">
+          <h2>💳 Mon compte & Abonnement</h2>
+          <span class="badge-demo">Maquette POC</span>
+        </div>
+        <div class="account-row"><span>Titulaire</span><strong>Famille Martin (parent@exemple.fr)</strong></div>
+        <div class="account-row"><span>Formule</span><strong>Saison 3 mois · 1 lettre / semaine</strong></div>
+        <div class="account-row"><span>Adresse d'envoi</span><strong>12 rue des Lilas, 31000 Toulouse</strong></div>
+        <div class="account-row"><span>Moyen de paiement</span><strong>Visa •••• 4242 (Actif)</strong></div>
+        <button class="btn-outline" type="button" onclick="alert('Gestion abonnement hors périmètre POC')">
+          Gérer mon abonnement & factures
+        </button>
+      </section>
+    </main>
+
+    <!-- Barre de navigation 3 onglets -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="lecture" type="button">
+        <span class="nav-icon">🎧</span>
+        <span>Lecture</span>
+      </button>
+      <button class="nav-btn" data-tab="parent" type="button">
+        <span class="nav-icon">🔒</span>
+        <span>Parent</span>
+      </button>
+      <button class="nav-btn" data-tab="settings" type="button">
+        <span class="nav-icon">🔒</span>
+        <span>Paramètres</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modale Code PIN Parental -->
+  <div id="pin-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>🔒 Espace réservé aux parents</h3>
+      <p class="hint">Saisissez le code PIN à 4 chiffres (défaut : 1212)</p>
+      <div id="pin-dots" class="pin-dots">○ ○ ○ ○</div>
+      <div id="pin-error" class="pin-error"></div>
+      <div class="pin-pad">
+        <button class="pin-key" data-k="1">1</button>
+        <button class="pin-key" data-k="2">2</button>
+        <button class="pin-key" data-k="3">3</button>
+        <button class="pin-key" data-k="4">4</button>
+        <button class="pin-key" data-k="5">5</button>
+        <button class="pin-key" data-k="6">6</button>
+        <button class="pin-key" data-k="7">7</button>
+        <button class="pin-key" data-k="8">8</button>
+        <button class="pin-key" data-k="9">9</button>
+        <button class="pin-key" data-k="clear">⌫</button>
+        <button class="pin-key" data-k="0">0</button>
+        <button class="pin-key" data-k="cancel">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="story-audio" preload="auto"></audio>
+  <script src="/static/app.js"></script>
+</body>
+</html>

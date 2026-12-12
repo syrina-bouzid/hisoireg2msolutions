@@ -1,0 +1,10 @@
+{
+  "name": "Hi'soire — Compagnon Audio & Parent",
+  "short_name": "Hi'soire",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#d97706",
+  "lang": "fr",
+  "orientation": "portrait"
+}
