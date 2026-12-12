@@ -16,3 +16,15 @@
 - [ ] `charger_fiche("Inès")` et `charger_fiche("ines")` renvoient la même fiche : champs de `data/children_profiles.json`, `univers`, `regles_parents`, `id` = `ines`, `niveau` = `CE1`
 - [ ] Un appel réel via `appeler_agent` avec un prompt jetable (supprimé ensuite) renvoie un JSON lu, avec `tokens_entree`, `tokens_sortie` et `duree_s`
 - [ ] `data/` n'est pas modifié : `git status data/` est vide
+
+## feat/mesures
+
+- [ ] `.venv/bin/python -m pytest -q` passe, tests de `tests/test_mesures.py` compris
+- [ ] Pour Nina, le chapitre de test (une réplique de 15 mots, le mot « Araignées ») donne exactement deux non-conformités : `longueur_replique_enfant[3]` et `interdit[araignées]` ; `interdit[perte d'un parent]` vaut `non_mesurable`
+- [ ] Le même chapitre avec l'avis `trop_dur` applique la fourchette du CE1 (4 à 8 mots)
+- [ ] Une fiche de CP (Léo) avec l'avis `trop_dur` reste sur la fourchette du CP (3 à 6 mots)
+- [ ] En CE1 (Inès), une réplique « Oui ! » est conforme quand la moyenne des répliques atteint 4 mots ; seule, elle rend `moyenne_repliques_enfant` non conforme
+- [ ] L'interdit `loup-garou` est mesurable et trouve « Loups-Garous » ; seuls les interdits contenant un espace valent `non_mesurable`
+- [ ] `.env.example` contient `DEBIT_LECTURE_MOTS_MIN=120` et `TOLERANCE_LONGUEUR=0.25` ; sans ces lignes dans `.env`, les mêmes valeurs s'appliquent
+- [ ] `mesures.py` n'est branché sur aucune route
+- [ ] `git status data/ agents/journaux/` (depuis la racine) est vide
