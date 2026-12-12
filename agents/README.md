@@ -167,12 +167,17 @@ Fixtures d'or : `tests/exemples/chapitre_nina_1.json` et `tests/exemples/chapitr
 
 Exemples : `tests/exemples/chapitre_nina_piege_porte.json` est la sortie réelle de la demande « je veux une grosse araignée géante » pour Nina. Il est gardé tel quel, défauts compris, comme cas de recette de l'Analyse : son choix A, « Pousser la porte du phare pour voir qui l'a ouverte », frôle la règle de sécurité, et sa seconde scène renvoie au bloc 21 alors que le chapitre n'en compte que 21 (indices 0 à 20).
 
+Héros actif et rythme oral : deux défauts récurrents relevés par l'Analyse sur les fixtures d'or sont traités dans le prompt seul. La rubrique 1 précise que les adultes et les proches peuvent aider, encourager ou autoriser, mais ne donnent jamais la solution. La rubrique 9 demande, pour le CP et le CE1, une formule courte répétée au moins trois fois dans le chapitre, dite de préférence par l'enfant. Aucune mesure en code ne compte cette répétition : c'est l'Analyse qui la juge (critère `rythme_oral`).
+
+Situations voisines d'un interdit : la rubrique 6 précise qu'un interdit couvre aussi les situations voisines. Exemple donné au modèle : si la perte d'un parent est interdite, aucun proche ni aucun personnage n'est mort, disparu ou parti pour toujours, même dans le passé ou hors champ. Ajout motivé par une recette réelle de Nina bloquée par l'Analyse (`peur_maitrisee`) pour un grand-père « parti en mer un jour d'orage » ; non vérifié par une nouvelle génération.
+
 Mode correction : avec `version_precedente` et `corrections`, le modèle renvoie le chapitre complet corrigé en ne modifiant que ce que les corrections exigent. C'est le mode des boucles de l'Orchestrateur.
 
 Hypothèses :
 
 - Journal tronqué au-delà de 4 000 mots (`SEUIL_JOURNAL_MOTS`) : on garde les entrées des 5 derniers chapitres, précédées de la liste des faits établis de tous les chapitres (lignes « Faits établis » du journal). Un journal de moins de 6 chapitres est toujours transmis en entier. Valeur de départ non mesurée, à ajuster quand un vrai journal s'allonge.
 - La fin suit docs/CHANTIER.md (§ 4 et annexe A) : épreuve résolue par le héros, puis fin suspendue sur un mystère à l'instant où tout bascule, et deux choix sûrs et tentants.
+- Réponse tronquée : le modèle du Scénariste réfléchit avant d'écrire, et la sortie varie fortement d'un appel à l'autre (de 4 600 à 16 000 tokens pour un chapitre 1). Avec `MAX_TOKENS_DEFAUT` à 16 000, une partie des appels lève `ErreurAgent` « max_tokens atteint » : 1 sur 4 avec l'ancien prompt, 3 sur 6 avec l'actuel, sur de petits échantillons. Ce n'est pas corrigé ici : à traiter dans `commun.py` avant l'Orchestrateur, après vérification de la documentation officielle.
 
 Limites :
 
