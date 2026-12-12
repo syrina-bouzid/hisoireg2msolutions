@@ -24,7 +24,7 @@ Variables de `.env` :
 | `ANTHROPIC_API_KEY` | Clé de l'API des agents texte | vide, à renseigner |
 | `MODELE_TEXTE` | Identifiant du modèle texte | vide, à renseigner |
 | `MODELE_SCENARISTE`, `MODELE_ANALYSE`, `MODELE_RELECTEUR` | Modèle dédié à un agent (`MODELE_<AGENT>`), prioritaire sur `MODELE_TEXTE` | vides : `MODELE_TEXTE` s'applique |
-| `SCORE_MIN` | Seuil de validation | 7 |
+| `SCORE_MIN` | Seuil de validation, sur 10 : note d'un critère de l'Analyse et score pondéré | 7 |
 | `ITERATIONS_MAX` | Nombre maximal d'itérations par boucle | 3 |
 | `DEBIT_LECTURE_MOTS_MIN` | Débit de lecture à voix haute, en mots par minute (mesure de longueur totale) | 120, hypothèse |
 | `TOLERANCE_LONGUEUR` | Écart relatif admis autour de la longueur cible (0,25 = ±25 %) | 0.25, hypothèse |
@@ -179,22 +179,60 @@ Limites :
 - Conformité au premier essai mesurée sur 4 générations (Nina ×2, Léo ×2, `claude-sonnet-5`) : 2 sur 4. Léo est conforme les deux fois ; Nina (12 minutes, cible 1 440 mots) reste sous le minimum (943 et 1 063 mots). Le mode correction rattrape la longueur en un passage.
 - Le code ne garantit pas l'absence d'interdit : un mot interdit peut surgir dans une expression toute faite d'un décor (« toiles d'araignées » dans un chapitre de trésor). `mesurer()` le détecte, et la boucle de correction doit le retirer.
 
+## Analyse pédagogique
+
+`analyser(chapitre, fiche, resultat_mesures, avis=None, *, demande)` dans `analyse.py` juge ce que le code ne mesure pas, avant toute image, et renvoie `(analyse, cout)`. `resultat_mesures` est la sortie de `mesurer()` sur le même chapitre : l'Analyse ne recompte rien de ce que le code a mesuré. Aucune route ne l'expose pour l'instant (`/agents/analyse` viendra avec l'exposition au front).
+
+Grille : `grilles/grille_pedagogique.json`, liste de critères `{id, libelle, question, bloquant, poids}`, relue à chaque appel. Elle est injectée dans le message, jamais dans le prompt système : on la modifie sans toucher à `prompts/analyse.md`. 17 critères : `heros_identifiable`, `enjeu_tot`, `structure`, `heros_actif`, `rythme_oral`, `vocabulaire`, `dialogues`, `emotions`, `peur_maitrisee` (bloquant), `message_implicite`, `stereotypes` (bloquant), `comportements_dangereux` (bloquant), `fin_apaisante`, `envie_de_lire_la_suite` (au moins un moment drôle, fin qui donne envie de connaître la suite), `continuite` (bloquant : faits du journal, lieu, personnages établis et leur caractère), `demande_respectee`, `choix`.
+
+Message : sections délimitées, toujours dans cet ordre : `<grille>` (seuil `SCORE_MIN` puis critères, sans les poids), `<fiche>` (prénom, âge, niveau, `reading_level`, avis de niveau, sensibilité, règles des parents), `<journal>` (faits établis de chaque chapitre validé), `<demande_enfant>`, `<mesures_code>` (une ligne par mesure : valeur, attendu, état), `<mots_longs>` (calculé en code) et `<chapitre>` (blocs numérotés par leur indice, que le modèle cite). Les chevrons du texte transmis sont neutralisés comme pour le Scénariste (`neutraliser()` et `section()` de `commun.py`, partagées par les deux agents).
+
+Réponse du modèle, par critère : `note` (0 à 10), `blocs`, `extrait`, `correction` (vide si la note atteint le seuil, sinon une consigne exécutable « Bloc N : … » ou « Chapitre : … »). Il juge aussi chaque interdit `non_mesurable` de `mesurer()` (`interdit`, `present`, `extrait`), et peut y ajouter un interdit d'un seul mot de la fiche évoqué indirectement (synonyme, périphrase), que le code ne voit pas. Il ne donne ni statut, ni score, ni décision.
+
+Calculé en code après l'appel :
+
+- un critère manquant, inconnu ou en double, une note hors de 0 à 10, un indice de bloc hors du chapitre ou un interdit `non_mesurable` non jugé lèvent `ErreurAgent` ; un interdit jugé en plus qui n'est pas dans la fiche est ignoré ;
+- statut d'un critère : `ok` si la note atteint `SCORE_MIN`, sinon `bloquant` si le critère est bloquant dans la grille, sinon `a_corriger` ;
+- `score` : moyenne des notes pondérée par les poids de la grille, arrondie à 0,1 ;
+- `echecs_mesures` : mesures de `mesurer()` non conformes ; un mot interdit trouvé est un échec bloquant, les autres non ;
+- `verdict(analyse)` : `bloque` s'il y a au moins un échec bloquant (critère bloquant sous le seuil, interdit jugé présent, mot interdit trouvé en code) ; `valide` si le score atteint `SCORE_MIN`, sans échec bloquant ni mesure non conforme ; `a_corriger` sinon. Un critère mineur sous le seuil ne relance donc pas la boucle à lui seul si le score passe, mais sa correction reste dans l'analyse.
+
+Sortie : `{criteres: [{id, note, statut, blocs, extrait, correction}], interdits_expressions: [{interdit, present, extrait}], synthese, echecs_mesures: [{nom, bloquant}], score, seuil, verdict}`, critères dans l'ordre de la grille.
+
+Corrections : `corrections_pour_scenariste(resultat_mesures, analyse)` est déterministe et renvoie une liste vide si le verdict est `valide`. Sinon, chaque mesure non conforme devient une consigne chiffrée (« Bloc 3 : réplique de l'enfant de 12 mots au plus (actuellement 15). », « Allonger le chapitre d'environ 377 mots (actuellement 1063, attendu entre 1080 et 1800). », écart compté jusqu'à la cible), puis s'ajoutent les interdits présents et les corrections des critères sous le seuil (un texte par défaut si le modèle n'en a pas donné). Tri : échecs bloquants d'abord, puis par premier bloc concerné, consignes sans bloc en dernier. La liste se passe telle quelle à `ecrire_chapitre(..., version_precedente=..., corrections=...)`.
+
+Contrat du chapitre (docs/CHANTIER.md §5) : `evaluation(analyse, iterations)` donne `evaluation.analyse` (`{score, iterations}`) et `entree_iteration(n, analyse, corrections)` un élément de `iterations[]` (`{etape: "analyse", n, score, remarques}`), sans champ ajouté ni renommé.
+
+Hypothèses :
+
+- Poids : 3 pour les critères bloquants, 2 pour `heros_actif` et `envie_de_lire_la_suite`, 1 pour les autres. Valeurs de départ non sourcées, à ajuster sur les scores observés.
+- Un mot long a plus de 8 lettres (`SEUIL_MOT_LONG`) ; seules les lettres comptent, apostrophes et traits d'union séparent les mots. Seuil non sourcé, choisi pour les fiches qui « butent sur les mots longs ». Les mots longs ne sont relevés que dans les répliques de l'enfant, la seule partie qu'il lit lui-même.
+- Une mesure non conforme empêche la validation même si le score passe, puisque le code ne valide pas un chapitre qu'il a mesuré hors des règles.
+- La fin suspendue exigée par la ligne éditoriale (mystère ou danger à l'instant où tout bascule) n'est pas un défaut : la grille et le prompt le précisent, sinon le modèle la juge angoissante et bloque les chapitres d'or.
+
+Limites, constatées sur `claude-sonnet-5` :
+
+- Un appel coûte environ 7 400 à 9 800 jetons en entrée et 4 400 à 8 300 en sortie, pour 43 à 86 s.
+- Le jugement varie d'un appel à l'autre : une expression anodine (« avant de partir pour de bon », à propos d'un gardien de phare) a été jugée une fois comme évoquant la `perte d'un parent`, conformément à la consigne « dans le doute, considère-la présente ».
+- Deux corrections peuvent se contredire : une correction de `stereotypes` demandant à un proche de trouver l'indice a fait baisser `heros_actif` au tour suivant. Le prompt interdit depuis qu'une correction dégrade un autre critère, en particulier `heros_actif` (non remesuré).
+
 ## Structure
 
 ```
 agents/
 ├── api.py        # routes HTTP pour le front
-├── commun.py     # chemins, normalisation des prénoms, appel d'un agent texte
+├── commun.py     # chemins, normalisation des prénoms, sections de message, appel d'un agent texte
 ├── fiches.py     # fusion profil partagé + complément
 ├── journal.py    # lecture et ajout dans journaux/<id>.md
 ├── mesures.py    # contrôles d'un chapitre calculés en code, sans LLM
 ├── transcription.py  # vocal → texte, faster-whisper local
 ├── scenariste.py # écrit ou corrige un chapitre
+├── analyse.py    # contrôle pédagogique : notes, verdict, corrections pour le Scénariste
 ├── tests/        # pytest, sans appel réseau
 │   └── exemples/ # chapitres réels du Scénariste (contenu fictif), cas de recette des agents suivants
 ├── prompts/      # un prompt système par agent
 ├── fiches/       # compléments des fiches (règles des parents, lieu, ton)
-├── grilles/      # grille pédagogique
+├── grilles/      # grille pédagogique (critères, bloquants, poids)
 ├── references/   # image de référence du héros, par enfant
 ├── journaux/     # <prenom>.md, une entrée par chapitre validé
 ├── sorties/      # chapitres JSON et images générées (hors git)

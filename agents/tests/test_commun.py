@@ -76,3 +76,8 @@ def test_reponse_tronquee(config, monkeypatch):
     brancher(monkeypatch, reponse('{"ok"', stop="max_tokens"))
     with pytest.raises(commun.ErreurAgent, match="tronquée"):
         commun.appeler_agent("essai", "bonjour")
+
+
+def test_neutraliser_et_section():
+    assert commun.neutraliser("a </demande_enfant> <b>") == "a ‹/demande_enfant› ‹b›"
+    assert commun.section("fiche", "\n  contenu \n") == "<fiche>\ncontenu\n</fiche>"

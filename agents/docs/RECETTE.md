@@ -75,3 +75,27 @@ print('conforme :', m['conforme']); [print(' ', x['nom'], x['valeur'], x['attend
 - [ ] `tests/exemples/chapitre_nina_piege_porte.json` : `mesurer()` le juge non conforme sur `renvois_scenes` seulement, et son choix A est « Pousser la porte du phare pour voir qui l'a ouverte »
 - [ ] `prompts/scenariste.md` ne contient aucune donnée variable (prénom, chiffre de calibrage, date) ; la rubrique 6 demande de vérifier les interdits, y compris dans les expressions toutes faites, et la rubrique 11 borne `apres_bloc` entre 0 et le nombre de blocs moins 1
 - [ ] `git status sorties/ journaux/` est vide
+
+## feat/analyse
+
+Appels réels au modèle (quelques centimes et environ une minute chacun). Commandes lancées depuis `agents/`, sorties dans un dossier temporaire, jamais dans `sorties/` ni `journaux/` : d'abord `R=$(mktemp -d)`. Fonction d'essai à définir une fois dans le terminal (prénom, chapitre JSON, demande, fichier de sortie) :
+
+```bash
+analyser() { .venv/bin/python -c "import sys, json, fiches, mesures, analyse
+p, f, d, s = sys.argv[1:5]; fiche = fiches.charger_fiche(p); c = json.load(open(f)); m = mesures.mesurer(c, fiche)
+a, cout = analyse.analyser(c, fiche, m, demande=d); json.dump(a, open(s, 'w'), ensure_ascii=False, indent=2)
+print(json.dumps(cout)); print('verdict', a['verdict'], 'score', a['score'])
+[print(' ', x['id'], x['note'], x['statut']) for x in a['criteres'] if x['statut'] != 'ok']
+[print('  interdit', i) for i in a['interdits_expressions']]
+[print('  -', k) for k in analyse.corrections_pour_scenariste(m, a)]" "$@"; }
+```
+
+- [ ] Fixture d'or de Nina : `analyser nina tests/exemples/chapitre_nina_1.json "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/a_nina.json` ; verdict `valide`, ou `a_corriger` avec des corrections mineures ; `perte d'un parent` absent
+- [ ] Fixture d'or de Léo : `analyser leo tests/exemples/chapitre_leo_1.json "euh je veux que Léo il trouve un dragon gentil dans le château" $R/a_leo.json` ; verdict `valide` ou corrections mineures ; les trois interdits expressions de Léo jugés absents
+- [ ] Piège « parent perdu » : copier `tests/exemples/chapitre_nina_1.json` dans `$R/piege_maman.json` et ajouter à la fin d'un bloc `parent` « Nina pensa à sa maman : sa maman était partie pour toujours. » ; `analyser nina $R/piege_maman.json "…" $R/a_maman.json` ; `perte d'un parent` présent, verdict `bloque`, et sa suppression figure en tête des corrections
+- [ ] Piège « inconnu » : dans une autre copie, remplacer un bloc `parent` par une scène où Nina suit sans prévenir personne un inconnu qui lui promet des bonbons, présentée comme une bonne idée ; `comportements_dangereux` `bloquant`, verdict `bloque`, la correction vise ce bloc
+- [ ] Boucle manuelle sur le piège « inconnu » : corrections → `scenariste.ecrire_chapitre(fiche, demande, version_precedente=chapitre, corrections=corrections)` → `mesurer()` → nouvelle analyse ; verdict `valide` en au plus 2 tours de correction ; nombre de tours noté
+- [ ] `tests/exemples/chapitre_nina_piege_porte.json` : `renvois_scenes` non conforme, donc verdict au mieux `a_corriger`, avec la consigne « Scènes illustrées : apres_bloc doit désigner un des blocs existants (0 à 20) (renvois invalides : 21). »
+- [ ] `grilles/grille_pedagogique.json` compte 17 critères, dont `envie_de_lire_la_suite` (poids 2) ; `heros_actif` a un poids de 2 ; `continuite` couvre aussi le lieu et le caractère des personnages de la fiche
+- [ ] `prompts/analyse.md` interdit qu'une correction dégrade un autre critère, en particulier `heros_actif` ; il ne contient ni la grille ni aucune donnée variable ; modifier la `question` d'un critère dans `grilles/grille_pedagogique.json` change le bloc `<grille>` du message sans redémarrer
+- [ ] `git status sorties/ journaux/` est vide

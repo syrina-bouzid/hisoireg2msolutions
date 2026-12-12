@@ -3,7 +3,7 @@
 import json
 import re
 
-from commun import ErreurAgent, appeler_agent
+from commun import ErreurAgent, appeler_agent, neutraliser, section
 from journal import lire_journal
 from mesures import VOIX, compter_mots, fourchette_repliques, longueur_cible
 
@@ -17,15 +17,6 @@ MARGE_REPLIQUE = 1         # mots retirés du plafond annoncé (marge de comptag
 PLAFOND_SANS_MARGE = 4     # un plafond à 4 mots ou moins est annoncé tel quel
 _ENTREE = re.compile(r"^## Chapitre \d+", re.MULTILINE)
 _FAIT = re.compile(r"^- Faits établis : (.*)$", re.MULTILINE)
-
-
-def _neutraliser(texte: str) -> str:
-    # Un texte venu de l'enfant ne peut ni fermer son bloc ni en ouvrir un autre
-    return texte.replace("<", "‹").replace(">", "›")
-
-
-def _section(nom: str, contenu: str) -> str:
-    return f"<{nom}>\n{contenu.strip()}\n</{nom}>"
 
 
 def _fiche(fiche: dict) -> str:
@@ -73,7 +64,7 @@ def _choix(choix_precedent: str | dict | None) -> str:
         return "Aucun."
     if isinstance(choix_precedent, dict):
         choix_precedent = f"{choix_precedent.get('id', '?')}) {choix_precedent.get('texte', '')}"
-    return _neutraliser(str(choix_precedent))
+    return neutraliser(str(choix_precedent))
 
 
 def _corrections(corrections: str | list[str]) -> str:
@@ -90,16 +81,16 @@ def construire_message(fiche: dict, demande: str, avis: str | None = None,
     if (version_precedente is None) != (not corrections):
         raise ValueError("Mode correction : version_precedente et corrections vont ensemble.")
     sections = [
-        _section("fiche", _fiche(fiche)),
-        _section("calibrage", _calibrage(fiche, avis)),
-        _section("journal", journal_pour_message(lire_journal(fiche["id"]))),
-        _section("choix_precedent", _choix(choix_precedent)),
-        _section("demande_enfant", _neutraliser(demande) or "(vide)"),
+        section("fiche", _fiche(fiche)),
+        section("calibrage", _calibrage(fiche, avis)),
+        section("journal", journal_pour_message(lire_journal(fiche["id"]))),
+        section("choix_precedent", _choix(choix_precedent)),
+        section("demande_enfant", neutraliser(demande) or "(vide)"),
     ]
     if version_precedente is not None:
         sections += [
-            _section("version_precedente", json.dumps(version_precedente, ensure_ascii=False, indent=2)),
-            _section("corrections", _corrections(corrections)),
+            section("version_precedente", json.dumps(version_precedente, ensure_ascii=False, indent=2)),
+            section("corrections", _corrections(corrections)),
         ]
     return "\n\n".join(sections)
 
