@@ -1,0 +1,94 @@
+{
+  "titre": "Le dragon caché du château",
+  "blocs": [
+    {
+      "voix": "parent",
+      "texte": "Ce matin-là, Mme Dupuis avait emmené toute la classe visiter le château qui dominait le village fortifié. Léo marchait devant, ses lunettes rondes rouges remontées sur le nez, et son copain Tom trottinait à côté de lui en sifflotant. Les pierres grises sentaient la mousse et le vieux bois, et le vent faisait claquer les drapeaux sur les tours."
+    },
+    {
+      "voix": "enfant",
+      "texte": "C'est haut, le château !"
+    },
+    {
+      "voix": "parent",
+      "texte": "Soudain, un bruit sourd résonna derrière un mur épais, un peu comme un ronflement mêlé à un grognement doux. Les autres enfants rirent en pensant à une blague, mais Léo s'arrêta net, l'oreille tendue. Mme Dupuis fronça les sourcils en souriant : « Tiens donc, le château aurait-il un secret ? »"
+    },
+    {
+      "voix": "enfant",
+      "texte": "Qu'est-ce qui fait ce bruit ?"
+    },
+    {
+      "voix": "parent",
+      "texte": "Mme Dupuis demanda au garde du château la permission d'aller voir, et celui-ci accepta en leur prêtant une lanterne allumée. Léo prit la main de Tom bien fort, car il n'aimait pas trop l'obscurité, mais la lumière chaude de la lanterne le rassura aussitôt. Ils avancèrent tous ensemble dans un petit couloir de pierre."
+    },
+    {
+      "voix": "enfant",
+      "texte": "On reste groupés, d'accord ?"
+    },
+    {
+      "voix": "parent",
+      "texte": "Au bout du couloir, une lourde porte de bois barrait le passage. Tom poussa de toutes ses forces, mais elle ne bougea pas d'un centimètre. Léo réfléchit, se gratta la tête sous ses boucles brunes, puis remarqua une poutre posée contre le mur, juste assez longue pour servir de levier."
+    },
+    {
+      "voix": "enfant",
+      "texte": "On pousse avec ce bois !"
+    },
+    {
+      "voix": "parent",
+      "texte": "Avec l'aide de Mme Dupuis, les enfants glissèrent la poutre sous la porte et appuyèrent tous ensemble. Dans un grand grincement, la porte s'ouvrit enfin sur une petite salle ronde éclairée par un puits de lumière. Là, roulé en boule sur de la paille, se trouvait un petit dragon vert pâle, pas plus grand qu'un gros chien, qui tremblait doucement."
+    },
+    {
+      "voix": "enfant",
+      "texte": "Oh, il a peur !"
+    },
+    {
+      "voix": "parent",
+      "texte": "Le petit dragon leva ses grands yeux dorés et poussa un couinement timide, comme un chaton perdu. Tom voulut reculer, mais Léo avança tout doucement, un pas après l'autre, en tendant la main sans se presser. Mme Dupuis le laissa faire, prête à intervenir, le cœur plein de fierté pour son élève si attentif."
+    },
+    {
+      "voix": "enfant",
+      "texte": "N'aie pas peur, petit dragon."
+    },
+    {
+      "voix": "parent",
+      "texte": "Le dragon renifla les doigts de Léo, puis frotta sa tête contre sa paume en ronronnant presque comme Moustache, le chat du village, quand on le caresse derrière les oreilles. Tom éclata de rire en disant qu'un dragon qui ronronne, c'était la chose la plus drôle qu'il ait jamais vue. Même Mme Dupuis dut se retenir de pouffer."
+    },
+    {
+      "voix": "enfant",
+      "texte": "Il est gentil, pas méchant !"
+    },
+    {
+      "voix": "parent",
+      "texte": "Rassuré, le petit dragon se blottit contre les genoux de Léo et ferma les yeux, enfin tranquille. Mme Dupuis proposa de lui apporter un peu d'eau et de pain, pendant que les enfants s'installaient autour de lui en chuchotant pour ne pas le réveiller. Dehors, le soleil de l'après-midi dorait les remparts du château."
+    },
+    {
+      "voix": "parent",
+      "texte": "Mais juste avant de repartir, Tom remarqua quelque chose au fond de la salle, à moitié caché sous la paille : un gros œuf couleur de braise, qui semblait palpiter faiblement, comme s'il allait bientôt éclore. Mme Dupuis écarquilla les yeux et posa doucement sa main sur l'épaule de Léo."
+    },
+    {
+      "voix": "enfant",
+      "texte": "Un œuf ? Il faut regarder !"
+    }
+  ],
+  "scenes_illustrees": [
+    {
+      "apres_bloc": 9,
+      "description": "Intérieur d'une petite salle ronde du château, éclairée par un puits de lumière venant du plafond. Léo, cheveux bruns bouclés, lunettes rondes rouges, tend doucement la main vers un petit dragon vert pâle aux grands yeux dorés roulé sur la paille. Tom, un garçon souriant, recule un peu en arrière-plan. Ambiance douce et chaleureuse."
+    },
+    {
+      "apres_bloc": 13,
+      "description": "La même salle du château, fin d'après-midi, lumière orangée. Mme Dupuis, une adulte souriante aux cheveux attachés, pose la main sur l'épaule de Léo. Tom montre du doigt un gros œuf couleur de braise à moitié caché dans la paille, à côté du petit dragon endormi. Ambiance mystérieuse et tendre."
+    }
+  ],
+  "choix": [
+    {
+      "id": "A",
+      "texte": "Rester surveiller l'œuf avec Mme Dupuis"
+    },
+    {
+      "id": "B",
+      "texte": "Aller chercher le garde pour lui montrer"
+    }
+  ],
+  "memoire": "Léo, Tom et Mme Dupuis ont découvert un petit dragon gentil caché dans une salle secrète du château du village. Un gros œuf couleur de braise se trouve près du dragon, prêt à éclore."
+}
