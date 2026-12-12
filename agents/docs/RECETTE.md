@@ -99,3 +99,16 @@ print(json.dumps(cout)); print('verdict', a['verdict'], 'score', a['score'])
 - [ ] `grilles/grille_pedagogique.json` compte 17 critères, dont `envie_de_lire_la_suite` (poids 2) ; `heros_actif` a un poids de 2 ; `continuite` couvre aussi le lieu et le caractère des personnages de la fiche
 - [ ] `prompts/analyse.md` interdit qu'une correction dégrade un autre critère, en particulier `heros_actif` ; il ne contient ni la grille ni aucune donnée variable ; modifier la `question` d'un critère dans `grilles/grille_pedagogique.json` change le bloc `<grille>` du message sans redémarrer
 - [ ] `git status sorties/ journaux/` est vide
+
+## fix/scenariste
+
+Appels réels au modèle, comme pour feat/scenariste et feat/analyse : fonctions `ecrire` et `analyser` de ces sections, `R=$(mktemp -d)`, rien dans `sorties/` ni `journaux/`. Un appel peut échouer sur « max_tokens atteint » (voir README, hypothèses du Scénariste) : le relancer et noter le nombre d'échecs.
+
+- [ ] `git diff main --stat` ne liste que `prompts/scenariste.md`, `README.md` et `docs/RECETTE.md`
+- [ ] Rubrique 1 : « Les adultes et les proches peuvent aider, encourager ou autoriser, mais ne donnent jamais la solution : c'est toujours le héros qui trouve et qui agit. »
+- [ ] Rubrique 9 : « Pour CP et CE1, une formule courte revient au moins trois fois dans le chapitre (cri de ralliement, refrain, question rituelle), dite de préférence par l'enfant. »
+- [ ] Rubrique 6 : « Un interdit couvre aussi les situations voisines : si la perte d'un parent est interdite, aucun proche ni aucun personnage n'est mort, disparu ou parti pour toujours, même dans le passé ou hors champ. »
+- [ ] Léo (CP) : `ecrire leo - "euh je veux que Léo il trouve un dragon gentil dans le château" $R/leo.json` puis `analyser leo $R/leo.json "euh je veux que Léo il trouve un dragon gentil dans le château" $R/a_leo.json` ; `conforme` vrai ; une même formule courte revient au moins trois fois, au moins une fois dans un bloc `enfant` ; `rythme_oral` et `heros_actif` au moins à 7
+- [ ] Nina (CE2) : `ecrire nina - "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/nina.json` puis `analyser nina $R/nina.json "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/a_nina.json` ; `conforme` vrai ; `heros_actif` au moins à 7 ; à la lecture, aucun adulte ne donne la solution ; aucun proche ni personnage mort, disparu ou parti pour toujours, même dans le passé ; `perte d'un parent` jugé absent et `peur_maitrisee` non bloquant
+- [ ] Les fixtures d'or `tests/exemples/chapitre_nina_1.json` et `tests/exemples/chapitre_leo_1.json` sont inchangées
+- [ ] `git status sorties/ journaux/` est vide
