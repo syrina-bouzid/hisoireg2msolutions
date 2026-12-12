@@ -30,6 +30,17 @@ def normaliser_id(prenom: str) -> str:
     return "".join(c for c in decompose if not unicodedata.combining(c)).lower()
 
 
+def neutraliser(texte: str) -> str:
+    """Remplace les chevrons par ‹ › : un texte transmis à un agent (demande dictée, chapitre)
+    ne peut ni fermer sa section du message ni en ouvrir une autre."""
+    return texte.replace("<", "‹").replace(">", "›")
+
+
+def section(nom: str, contenu: str) -> str:
+    """Section délimitée d'un message d'agent : <nom>, contenu, </nom>."""
+    return f"<{nom}>\n{contenu.strip()}\n</{nom}>"
+
+
 def _client_api() -> anthropic.Anthropic:
     # Créé au premier appel : l'API démarre même sans clé, seuls les appels aux agents en ont besoin
     global _client
