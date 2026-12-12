@@ -27,6 +27,8 @@ Variables de `.env` :
 | `ITERATIONS_MAX` | Nombre maximal d'itérations par boucle | 3 |
 | `DEBIT_LECTURE_MOTS_MIN` | Débit de lecture à voix haute, en mots par minute (mesure de longueur totale) | 120, hypothèse |
 | `TOLERANCE_LONGUEUR` | Écart relatif admis autour de la longueur cible (0,25 = ±25 %) | 0.25, hypothèse |
+| `MODELE_TRANSCRIPTION` | Nom du modèle faster-whisper (`tiny`, `base`, `small`, `medium`, `large-v3`, `turbo`…) | `medium` |
+| `DUREE_VOCAL_MAX_S` | Durée maximale d'un vocal, en secondes | 180, hypothèse |
 
 ## Lancement
 
@@ -107,6 +109,34 @@ Limites :
 - Le pluriel simple produit des faux positifs : un interdit « ver » trouve aussi « vers », la préposition.
 - Les interdits se saisissent sans article dans les compléments de fiche (« ogre », pas « l'ogre ») : « l'ogre » est un seul mot et ne trouve pas « un ogre ».
 
+## Transcription
+
+`transcrire(audio, fiche=None)` dans `transcription.py` transforme le vocal de l'enfant en texte, en local avec faster-whisper, sans clé API ni LLM. Aucune route ne l'expose pour l'instant : la route `/transcrire` arrivera avec l'exposition au front et recopiera `duree_audio_s` et `duree_transcription_s` au premier niveau, comme le prévoit le contrat des routes.
+
+- `audio` : chemin de fichier ou contenu brut (`bytes`). Formats testés ou attendus : m4a, mp3, wav, ogg, webm.
+- `fiche` : fiche de `charger_fiche()`. Si elle est fournie, le prénom du héros et les noms complets des proches (« Nina, Malo, Mamie Rose ») sont passés au modèle par le paramètre `hotwords` pour fiabiliser leur orthographe.
+- Sortie : `{"texte": str, "langue": "fr", "mesures": {"modele", "duree_audio_s", "duree_transcription_s"}}`. Le texte est seulement nettoyé (segments joints, espaces normalisés), jamais corrigé ni reformulé : c'est le parent qui le valide ou le corrige dans l'app.
+- Erreurs (`ErreurTranscription`) : fichier illisible ou format non décodable, vocal plus long que `DUREE_VOCAL_MAX_S`, aucun texte reconnu (silence, voix inaudible). La durée est contrôlée avant le chargement du modèle.
+
+Réglages : modèle chargé une seule fois, au premier appel, sur CPU en int8 ; langue forcée à `fr` (la détection automatique se trompe sur les voix d'enfant) ; filtre VAD activé (les silences sont coupés avant la transcription).
+
+Décodage : faster-whisper décode l'audio avec PyAV, qui embarque les bibliothèques FFmpeg : aucun ffmpeg système n'est nécessaire (docstring de `faster_whisper/audio.py` et README officiel : https://github.com/SYSTRAN/faster-whisper). `requirements.txt` borne `av<19` : faster-whisper 1.2.1, dernière version publiée, passe à `av.open()` le paramètre `metadata_errors`, que PyAV 19 n'accepte plus ; avec PyAV 19, aucun fichier ne se décode. La branche `master` de faster-whisper corrige déjà ce point (https://github.com/SYSTRAN/faster-whisper/blob/master/faster_whisper/audio.py) ; la borne pourra être levée à la version suivante.
+
+Noms propres : `hotwords` plutôt qu'`initial_prompt`. Dans le code de faster-whisper 1.2.1 (`WhisperModel.get_prompt`), `hotwords` est ajouté au prompt de chaque fenêtre de 30 s, alors qu'`initial_prompt` ne sert qu'au début et disparaît dès que le prompt est réinitialisé (repli en température au-delà de `prompt_reset_on_temperature`). `hotwords` est ignoré si `prefix` est fourni, ce qui n'est pas le cas ici.
+
+Pré-téléchargement, à lancer avant la démo : `.venv/bin/python -c "import transcription; print(transcription.charger_modele())"`. Le modèle `medium` (dépôt `Systran/faster-whisper-medium`) occupe 1,5 Go dans le cache Hugging Face, `~/.cache/huggingface/hub/models--Systran--faster-whisper-medium` (déplaçable par la variable `HF_HOME`). Mesures sur la VM (aarch64, 2 vCPU, 7 Go) : chargement du modèle 102 s au premier lancement, téléchargement compris ; transcription d'une minute de parole adulte en m4a, 24 à 25,5 s sur trois essais.
+
+Hypothèses :
+
+- 180 s suffisent pour un vocal de demande ; au-delà, le vocal est refusé plutôt que transcrit en plus de 70 s.
+- `duree_transcription_s` couvre le décodage et l'inférence, sans le chargement du modèle au premier appel.
+
+Limites :
+
+- Les voix d'enfant sont moins bien transcrites que les voix adultes ; les mesures ci-dessus ont été faites sur une voix adulte (extrait LibriVox du domaine public, hors du dépôt).
+- `hotwords` est un indice, pas une contrainte : un nom peut rester mal orthographié, et un nom passé en indice peut apparaître à tort dans un vocal confus.
+- Les surnoms (« Mamie » seul) ne sont pas fournis au modèle : seuls le prénom du héros et les noms complets des proches le sont.
+
 ## Structure
 
 ```
@@ -116,6 +146,7 @@ agents/
 ├── fiches.py     # fusion profil partagé + complément
 ├── journal.py    # lecture et ajout dans journaux/<id>.md
 ├── mesures.py    # contrôles d'un chapitre calculés en code, sans LLM
+├── transcription.py  # vocal → texte, faster-whisper local
 ├── tests/        # pytest, sans appel réseau
 ├── prompts/      # un prompt système par agent
 ├── fiches/       # compléments des fiches (règles des parents, lieu, ton)
@@ -139,6 +170,8 @@ agents/
 
 Le modèle texte n'est pas codé en dur : il est lu dans `MODELE_TEXTE` (`.env`). Les appels passent par le SDK officiel `anthropic` (Messages API : https://platform.claude.com/docs/en/api/messages ; SDK Python : https://github.com/anthropics/anthropic-sdk-python).
 
+Transcription : Whisper `medium` converti pour CTranslate2, dépôt `Systran/faster-whisper-medium` (https://huggingface.co/Systran/faster-whisper-medium), nom listé dans `_MODELS` de `faster_whisper/utils.py` (version 1.2.1). Licence des poids : MIT, déclarée sur la fiche Hugging Face de Systran et dans le README officiel d'OpenAI (« Whisper's code and model weights are released under the MIT License », https://github.com/openai/whisper#license).
+
 ## Bibliothèques et licences
 
 Versions installées et licences déclarées dans les métadonnées des paquets sur PyPI (https://pypi.org/project/<nom>/).
@@ -151,5 +184,6 @@ Versions installées et licences déclarées dans les métadonnées des paquets 
 | python-multipart | 0.0.34 | Apache-2.0 |
 | anthropic | 2.20.0 | Apache-2.0 |
 | faster-whisper | 1.2.1 | MIT |
+| av (PyAV, dépendance de faster-whisper, bornée `<19`) | 18.1.1 | BSD-3-Clause |
 | python-dotenv | 1.2.4 | BSD-3-Clause |
 | pytest | 9.2.0 | MIT |

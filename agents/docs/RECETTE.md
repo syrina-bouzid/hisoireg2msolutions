@@ -36,3 +36,18 @@
 - [ ] Dans `README.md`, « Mesures en code » > « Limites » cite le faux positif « ver » / « vers » et la saisie des interdits sans article
 - [ ] Aucun interdit des compléments de `fiches/` ne commence par un article
 - [ ] Aucun fichier de code modifié : `git diff main --stat` ne liste que `CLAUDE.md`, `README.md` et `docs/RECETTE.md`
+
+## feat/transcription
+
+Vocaux enregistrés en imitant un enfant, gardés hors du dépôt et hors de `sorties/` (par exemple dans `~/vocaux/`). Commandes lancées depuis `agents/`.
+
+- [ ] Pré-téléchargement du modèle, à lancer avant la démo : `.venv/bin/python -c "import transcription; print(transcription.charger_modele())"` affiche `medium` ; le cache occupe environ 1,5 Go dans `~/.cache/huggingface/hub/models--Systran--faster-whisper-medium`
+- [ ] Transcription sans fiche : `.venv/bin/python -c "import sys, json, transcription; print(json.dumps(transcription.transcrire(sys.argv[1]), ensure_ascii=False, indent=2))" ~/vocaux/mamie_rose.m4a`
+- [ ] Transcription avec la fiche de Nina : `.venv/bin/python -c "import sys, json, transcription, fiches; print(json.dumps(transcription.transcrire(sys.argv[1], fiches.charger_fiche('nina')), ensure_ascii=False, indent=2))" ~/vocaux/mamie_rose.m4a`
+- [ ] Vocal d'environ 20 s qui cite « Mamie Rose » : orthographe notée sans fiche, puis avec la fiche de Nina (attendu : « Mamie Rose » avec la fiche)
+- [ ] Vocal qui ne cite aucun proche, transcrit avec la fiche de Nina : aucun nom de la fiche (Nina, Malo, Mamie Rose) ne doit apparaître s'il n'a pas été prononcé (risque d'insertion par les hotwords)
+- [ ] Vocal d'une minute en m4a : `duree_transcription_s` noté, attendu sous 30 s (24 à 25,5 s mesurés sur une voix adulte)
+- [ ] Vocal silencieux (micro couvert, une dizaine de secondes) : `ErreurTranscription` « Aucune parole reconnue »
+- [ ] Le texte rendu n'est ni corrigé ni reformulé : il suit ce qui a été dit, hésitations comprises
+- [ ] `transcription.py` n'est branché sur aucune route
+- [ ] `git status sorties/ journaux/` est vide
