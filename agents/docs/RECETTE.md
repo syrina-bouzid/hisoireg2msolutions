@@ -7,3 +7,12 @@
 - [ ] `git check-ignore agents/sorties/.gitkeep` ne renvoie rien : le marqueur reste suivi
 - [ ] `.env.example` ne contient aucune valeur secrète : clé et modèle vides, `SCORE_MIN=7`, `ITERATIONS_MAX=3`
 - [ ] Les dossiers `prompts/`, `fiches/`, `grilles/`, `references/`, `journaux/` et `sorties/` existent après un clone
+
+## feat/socle-agents
+
+- [ ] `.venv/bin/python -m pytest -q` passe sans réseau et sans écrire dans `journaux/`
+- [ ] `.venv/bin/uvicorn api:app` démarre ; `curl localhost:8000/fiches` renvoie `["leo","ines","sacha","nina"]`
+- [ ] `curl localhost:8000/journal/Nina` renvoie `{"prenom":"nina","journal":""}` ; `curl localhost:8000/journal/gaston` renvoie une 404
+- [ ] `charger_fiche("Inès")` et `charger_fiche("ines")` renvoient la même fiche : champs de `data/children_profiles.json`, `univers`, `regles_parents`, `id` = `ines`, `niveau` = `CE1`
+- [ ] Un appel réel via `appeler_agent` avec un prompt jetable (supprimé ensuite) renvoie un JSON lu, avec `tokens_entree`, `tokens_sortie` et `duree_s`
+- [ ] `data/` n'est pas modifié : `git status data/` est vide

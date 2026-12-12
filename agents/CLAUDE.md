@@ -30,7 +30,7 @@ Périmètre : uniquement le dossier agents/. Seule exception : le .gitignore à 
 ## État d'avancement
 
 - [x] Socle : initialisation
-- [ ] Socle : commun, journal, fiches, API minimale
+- [x] Socle : commun, journal, fiches, API minimale
 - [ ] Socle : mesures en code
 - [ ] Transcription
 - [ ] Scénariste
