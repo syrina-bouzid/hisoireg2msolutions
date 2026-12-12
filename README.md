@@ -1,5 +1,12 @@
 # Hi'soire — Défi G2M Solutions (Hackathon Hypersphere « AI Agents for Good »)
 
+**IMPORTANT: Ce projet utilise la ressource lexicale eManulex, distribuée sous licence Creative Commons BY-NC-SA 3.0. Le fichier Excel original est présent dans le dossier data/. Ses données sont exploitées par le code Python dédié à l'analyse et à la vérification du vocabulaire. Cette licence comporte notamment une restriction relative aux utilisations commerciales (NC – NonCommercial). Toute utilisation commerciale de cette ressource doit faire l'objet d'une autorisation appropriée des ayants droit.**
+
+
+
+
+
+
 **Hi'soire** est un feuilleton illustré sur papier (« la lettre dont l'enfant est le héros », CP → CM2) accompagné d'une **application compagnon Android** (lecteur audio en parallèle de la lecture papier avec lecture écran verrouillé + espace parent protégé par code PIN).
 
 ## Architecture du dépôt unifié
