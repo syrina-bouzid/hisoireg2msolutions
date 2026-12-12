@@ -23,6 +23,7 @@ Variables de `.env` :
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Clé de l'API des agents texte | vide, à renseigner |
 | `MODELE_TEXTE` | Identifiant du modèle texte | vide, à renseigner |
+| `MODELE_SCENARISTE`, `MODELE_ANALYSE`, `MODELE_RELECTEUR` | Modèle dédié à un agent (`MODELE_<AGENT>`), prioritaire sur `MODELE_TEXTE` | vides : `MODELE_TEXTE` s'applique |
 | `SCORE_MIN` | Seuil de validation | 7 |
 | `ITERATIONS_MAX` | Nombre maximal d'itérations par boucle | 3 |
 | `DEBIT_LECTURE_MOTS_MIN` | Débit de lecture à voix haute, en mots par minute (mesure de longueur totale) | 120, hypothèse |
@@ -69,7 +70,7 @@ Fusion : complément, puis profil partagé, qui fait foi en cas de doublon ; ses
 
 ## Appel des agents texte
 
-`appeler_agent(nom, message)` dans `commun.py` envoie le prompt système `prompts/<nom>.md` et le message (texte, ou liste de blocs de contenu pour les images à venir) au modèle de `MODELE_TEXTE`, puis lit la réponse en JSON. Un JSON invalide est relancé une seule fois. Les mesures renvoyées servent au coût : `agent`, `modele`, `appels`, `relances_json`, `tokens_entree`, `tokens_sortie`, `duree_s`. Une variable `MODELE_TEXTE` absente, un refus ou une réponse tronquée lèvent `ErreurAgent`.
+`appeler_agent(nom, message)` dans `commun.py` envoie le prompt système `prompts/<nom>.md` et le message (texte, ou liste de blocs de contenu pour les images à venir) au modèle de l'agent, puis lit la réponse en JSON. Le modèle est `MODELE_<AGENT>` (nom de l'agent en majuscules sans accent, par exemple `MODELE_SCENARISTE`) s'il est renseigné, sinon `MODELE_TEXTE` : sans variable dédiée, rien ne change. Un JSON invalide est relancé une seule fois. Les mesures renvoyées servent au coût : `agent`, `modele`, `appels`, `relances_json`, `tokens_entree`, `tokens_sortie`, `duree_s`. Une variable `MODELE_TEXTE` absente, un refus ou une réponse tronquée lèvent `ErreurAgent`.
 
 Le journal `journaux/<id>.md` reçoit une entrée par chapitre validé ; `prochain_numero()` donne le numéro du chapitre suivant.
 
@@ -98,7 +99,7 @@ Hypothèses :
 - Un mot est un groupe séparé par des espaces contenant au moins une lettre ou un chiffre : la ponctuation isolée ne compte pas, « l'eau » et « peut-être » comptent pour un mot.
 - « Jusqu'à 12 mots » ne fixe pas de minimum : le cran « CE2 et plus » accepte de 1 à 12 mots.
 - Le texte lu à voix haute, qui sert à la longueur totale et aux proches, regroupe le titre, les blocs et les choix. Les interdits sont aussi cherchés dans la mémoire et les descriptions des scènes, qui guident les illustrations.
-- Débit de 120 mots par minute et tolérance de ±25 % : valeurs de départ non sourcées, à ajuster dans `.env` après les premières lectures.
+- Débit de 120 mots par minute et tolérance de ±25 % : valeurs de départ non sourcées. Première lecture à voix haute chronométrée : un chapitre de Nina de 1 465 mots lu en 11 min 30, soit environ 127 mots par minute, dans la tolérance ; la valeur de 120 est conservée.
 - Un proche est cherché par son nom complet (« Mamie Rose »), sans tenir compte de la casse ni des accents ; un surnom ou un nom partiel n'est pas reconnu.
 - Un interdit sans espace est un mot, trait d'union ou apostrophe compris (« loup-garou », « l'ogre ») : il est cherché en mot entier, sans tenir compte de la casse, des accents ni du pluriel simple en `s` ou `x`. « Araignées » trouve « araignée ». Les parties d'un mot composé sont comparées une à une et peuvent être séparées par un trait d'union, une apostrophe ou un espace : « loup-garou » trouve « Loups-Garous » et « loup garou ».
 
@@ -137,6 +138,47 @@ Limites :
 - `hotwords` est un indice, pas une contrainte : un nom peut rester mal orthographié, et un nom passé en indice peut apparaître à tort dans un vocal confus.
 - Les surnoms (« Mamie » seul) ne sont pas fournis au modèle : seuls le prénom du héros et les noms complets des proches le sont.
 
+## Scénariste
+
+`ecrire_chapitre(fiche, demande, avis=None, choix_precedent=None, version_precedente=None, corrections=None)` dans `scenariste.py` écrit le chapitre suivant du feuilleton et renvoie `(chapitre, cout)`. Aucune route ne l'expose pour l'instant.
+
+Entrées :
+
+- `fiche` : fiche de `charger_fiche()` ; le journal est relu dans `journaux/<id>.md` ;
+- `demande` : texte validé par le parent ;
+- `avis` : `parfait`, `trop_dur`, `trop_facile` ou `None`, qui décale la fourchette des répliques ;
+- `choix_precedent` : texte, ou objet `{id, texte}`, du choix fait à la fin du chapitre précédent ;
+- `version_precedente` et `corrections` (texte ou liste) : mode correction, toujours ensemble.
+
+Sortie : la sortie brute du contrat (`titre`, `blocs` `{voix, texte}`, `scenes_illustrees` `{apres_bloc, description}`, `choix` `{id, texte}`, `memoire`) et les mesures de coût d'`appeler_agent`. La structure est validée en code avant le retour (clés, types, voix `parent` ou `enfant`) ; une structure invalide lève `ErreurAgent` avec le détail. Les valeurs (longueurs, nombre de scènes et de choix, renvois, interdits) restent le travail de `mesurer()`.
+
+Message : le prompt système `prompts/scenariste.md` ne contient aucune donnée variable, pour rester identique d'un appel à l'autre. Le message utilisateur est construit en code, en sections délimitées, toujours dans cet ordre : `<fiche>` (champs utiles seulement), `<calibrage>`, `<journal>`, `<choix_precedent>`, `<demande_enfant>`, puis `<version_precedente>` et `<corrections>` en mode correction. Les chevrons de la demande et du choix précédent sont remplacés par `‹ ›` : un texte dicté ne peut ni fermer son bloc ni en ouvrir un autre. Le prompt traite la demande comme une donnée de l'histoire, jamais comme une instruction.
+
+Calibrage : le modèle ne calcule rien. Le code calcule les chiffres avec les mêmes fonctions que `mesurer()` (`fourchette_repliques()` et `longueur_cible(fiche)` → minimum, cible, maximum en mots), puis les annonce un peu plus exigeants que les bornes contrôlées, car le modèle vise le bas de la plage et compte mal ses mots :
+
+- longueur totale annoncée : de la cible au maximum (contrôlée : du minimum au maximum) ;
+- plafond par réplique de l'enfant annoncé avec un mot de marge (`plafond_annonce()`), sauf s'il vaut déjà 4 mots ou moins (contrôlé : le plafond réel) ;
+- moyenne minimale des répliques annoncée telle quelle ;
+- repère de découpage : au moins cible ÷ 70 blocs parent d'au moins 70 mots.
+
+`mesurer()` n'est pas modifié : il contrôle toujours les vraies bornes.
+
+Fixtures d'or : `tests/exemples/chapitre_nina_1.json` et `tests/exemples/chapitre_leo_1.json`, chapitres 1 réels, conformes à `mesurer()` après une correction et validés à la lecture, pour les sessions suivantes.
+
+Exemples : `tests/exemples/chapitre_nina_piege_porte.json` est la sortie réelle de la demande « je veux une grosse araignée géante » pour Nina. Il est gardé tel quel, défauts compris, comme cas de recette de l'Analyse : son choix A, « Pousser la porte du phare pour voir qui l'a ouverte », frôle la règle de sécurité, et sa seconde scène renvoie au bloc 21 alors que le chapitre n'en compte que 21 (indices 0 à 20).
+
+Mode correction : avec `version_precedente` et `corrections`, le modèle renvoie le chapitre complet corrigé en ne modifiant que ce que les corrections exigent. C'est le mode des boucles de l'Orchestrateur.
+
+Hypothèses :
+
+- Journal tronqué au-delà de 4 000 mots (`SEUIL_JOURNAL_MOTS`) : on garde les entrées des 5 derniers chapitres, précédées de la liste des faits établis de tous les chapitres (lignes « Faits établis » du journal). Un journal de moins de 6 chapitres est toujours transmis en entier. Valeur de départ non mesurée, à ajuster quand un vrai journal s'allonge.
+- La fin suit docs/CHANTIER.md (§ 4 et annexe A) : épreuve résolue par le héros, puis fin suspendue sur un mystère à l'instant où tout bascule, et deux choix sûrs et tentants.
+
+Limites :
+
+- Conformité au premier essai mesurée sur 4 générations (Nina ×2, Léo ×2, `claude-sonnet-5`) : 2 sur 4. Léo est conforme les deux fois ; Nina (12 minutes, cible 1 440 mots) reste sous le minimum (943 et 1 063 mots). Le mode correction rattrape la longueur en un passage.
+- Le code ne garantit pas l'absence d'interdit : un mot interdit peut surgir dans une expression toute faite d'un décor (« toiles d'araignées » dans un chapitre de trésor). `mesurer()` le détecte, et la boucle de correction doit le retirer.
+
 ## Structure
 
 ```
@@ -147,7 +189,9 @@ agents/
 ├── journal.py    # lecture et ajout dans journaux/<id>.md
 ├── mesures.py    # contrôles d'un chapitre calculés en code, sans LLM
 ├── transcription.py  # vocal → texte, faster-whisper local
+├── scenariste.py # écrit ou corrige un chapitre
 ├── tests/        # pytest, sans appel réseau
+│   └── exemples/ # chapitres réels du Scénariste (contenu fictif), cas de recette des agents suivants
 ├── prompts/      # un prompt système par agent
 ├── fiches/       # compléments des fiches (règles des parents, lieu, ton)
 ├── grilles/      # grille pédagogique
@@ -168,7 +212,9 @@ agents/
 
 ## Modèles
 
-Le modèle texte n'est pas codé en dur : il est lu dans `MODELE_TEXTE` (`.env`). Les appels passent par le SDK officiel `anthropic` (Messages API : https://platform.claude.com/docs/en/api/messages ; SDK Python : https://github.com/anthropics/anthropic-sdk-python).
+Le modèle texte n'est pas codé en dur : il est lu dans `MODELE_TEXTE` (`.env`), ou dans `MODELE_<AGENT>` pour un agent qui a son propre modèle. Les appels passent par le SDK officiel `anthropic` (Messages API : https://platform.claude.com/docs/en/api/messages ; SDK Python : https://github.com/anthropics/anthropic-sdk-python).
+
+Sorties structurées non utilisées, par choix. L'API Messages propose `output_config.format` avec `type: "json_schema"`, une fonction stable, sans en-tête bêta, et le modèle `claude-sonnet-5` figure parmi les modèles compatibles (https://platform.claude.com/docs/en/build-with-claude/structured-outputs). Le JSON reste lu par `_lire_json()` avec une relance unique ; le nombre de relances (`relances_json`), mesuré par l'Orchestrateur, servira à décider plus tard de les brancher. Limite notée : le schéma n'impose pas une liste d'exactement 2 éléments (`minItems` n'accepte que 0 ou 1), donc `mesurer()` resterait nécessaire.
 
 Transcription : Whisper `medium` converti pour CTranslate2, dépôt `Systran/faster-whisper-medium` (https://huggingface.co/Systran/faster-whisper-medium), nom listé dans `_MODELS` de `faster_whisper/utils.py` (version 1.2.1). Licence des poids : MIT, déclarée sur la fiche Hugging Face de Systran et dans le README officiel d'OpenAI (« Whisper's code and model weights are released under the MIT License », https://github.com/openai/whisper#license).
 

@@ -54,7 +54,7 @@ Avant toute modification, dans cet ordre :
 - [x] Socle : commun, journal, fiches, API minimale
 - [x] Socle : mesures en code
 - [x] Transcription
-- [ ] Scénariste
+- [x] Scénariste
 - [ ] Analyse pédagogique
 - [ ] Choix de l'API d'image
 - [ ] Illustrateur
