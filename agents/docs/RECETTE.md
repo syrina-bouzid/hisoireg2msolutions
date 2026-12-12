@@ -28,3 +28,11 @@
 - [ ] `.env.example` contient `DEBIT_LECTURE_MOTS_MIN=120` et `TOLERANCE_LONGUEUR=0.25` ; sans ces lignes dans `.env`, les mêmes valeurs s'appliquent
 - [ ] `mesures.py` n'est branché sur aucune route
 - [ ] `git status data/ agents/journaux/` (depuis la racine) est vide
+
+## docs/methode-sessions
+
+- [ ] `CLAUDE.md` contient « Démarrage de session » juste après « Points de contrôle au démarrage », qui reste en place pour /demarrer
+- [ ] `CLAUDE.md` contient « Fin de session » : les trois vérifications, la documentation à jour, le compte rendu en cinq rubriques dans l'ordre et l'attente de validation avant /cloturer
+- [ ] Dans `README.md`, « Mesures en code » > « Limites » cite le faux positif « ver » / « vers » et la saisie des interdits sans article
+- [ ] Aucun interdit des compléments de `fiches/` ne commence par un article
+- [ ] Aucun fichier de code modifié : `git diff main --stat` ne liste que `CLAUDE.md`, `README.md` et `docs/RECETTE.md`
