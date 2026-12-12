@@ -38,7 +38,11 @@ def _client_api() -> anthropic.Anthropic:
     return _client
 
 
-def _modele() -> str:
+def _modele(nom: str) -> str:
+    """Modèle de l'agent : MODELE_<AGENT> s'il est renseigné (ex. MODELE_SCENARISTE), sinon MODELE_TEXTE."""
+    dedie = os.environ.get(f"MODELE_{normaliser_id(nom).upper()}", "").strip()
+    if dedie:
+        return dedie
     modele = os.environ.get("MODELE_TEXTE", "").strip()
     if not modele:
         raise ErreurAgent("MODELE_TEXTE est absent ou vide dans agents/.env : renseignez l'identifiant du modèle texte.")
@@ -67,13 +71,13 @@ def _lire_json(texte: str) -> dict:
 
 def appeler_agent(nom: str, message: str | list[dict],
                   max_tokens: int = MAX_TOKENS_DEFAUT) -> tuple[dict, dict]:
-    """Appelle l'agent dont le prompt système est prompts/<nom>.md.
+    """Appelle l'agent dont le prompt système est prompts/<nom>.md, avec le modèle de _modele(nom).
 
     message : texte, ou liste de blocs de contenu (texte, image…) pour les agents qui reçoivent des images.
     Un JSON invalide est relancé une seule fois ; la relance est comptée dans les mesures.
     Retourne (sortie JSON, mesures pour le coût).
     """
-    modele = _modele()
+    modele = _modele(nom)
     systeme = (BASE / "prompts" / f"{nom}.md").read_text(encoding="utf-8")
     messages: list[dict] = [{"role": "user", "content": message}]
     mesures = {"agent": nom, "modele": modele, "appels": 0, "relances_json": 0,
