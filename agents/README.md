@@ -24,6 +24,7 @@ Variables de `.env` :
 | `ANTHROPIC_API_KEY` | Clé de l'API des agents texte | vide, à renseigner |
 | `MODELE_TEXTE` | Identifiant du modèle texte | vide, à renseigner |
 | `MODELE_SCENARISTE`, `MODELE_ANALYSE`, `MODELE_RELECTEUR` | Modèle dédié à un agent (`MODELE_<AGENT>`), prioritaire sur `MODELE_TEXTE` | vides : `MODELE_TEXTE` s'applique |
+| `EFFORT_SCENARISTE`, `EFFORT_ANALYSE`, `EFFORT_RELECTEUR` | Niveau d'effort de l'agent (`EFFORT_<AGENT>` : `low`, `medium`, `high`, `xhigh`, `max`), envoyé dans `output_config.effort` | vides : paramètre non envoyé, défaut du modèle (`high` sur `claude-sonnet-5`) ; `.env.example` propose `medium` pour le Scénariste et l'Analyse |
 | `SCORE_MIN` | Seuil de validation, sur 10 : note d'un critère de l'Analyse et score pondéré | 7 |
 | `ITERATIONS_MAX` | Nombre maximal d'itérations par boucle | 3 |
 | `DEBIT_LECTURE_MOTS_MIN` | Débit de lecture à voix haute, en mots par minute (mesure de longueur totale) | 120, hypothèse |
@@ -70,7 +71,11 @@ Fusion : complément, puis profil partagé, qui fait foi en cas de doublon ; ses
 
 ## Appel des agents texte
 
-`appeler_agent(nom, message)` dans `commun.py` envoie le prompt système `prompts/<nom>.md` et le message (texte, ou liste de blocs de contenu pour les images à venir) au modèle de l'agent, puis lit la réponse en JSON. Le modèle est `MODELE_<AGENT>` (nom de l'agent en majuscules sans accent, par exemple `MODELE_SCENARISTE`) s'il est renseigné, sinon `MODELE_TEXTE` : sans variable dédiée, rien ne change. Un JSON invalide est relancé une seule fois. Les mesures renvoyées servent au coût : `agent`, `modele`, `appels`, `relances_json`, `tokens_entree`, `tokens_sortie`, `duree_s`. Une variable `MODELE_TEXTE` absente, un refus ou une réponse tronquée lèvent `ErreurAgent`.
+`appeler_agent(nom, message)` dans `commun.py` envoie le prompt système `prompts/<nom>.md` et le message (texte, ou liste de blocs de contenu pour les images à venir) au modèle de l'agent, puis lit la réponse en JSON. Le modèle est `MODELE_<AGENT>` (nom de l'agent en majuscules sans accent, par exemple `MODELE_SCENARISTE`) s'il est renseigné, sinon `MODELE_TEXTE` : sans variable dédiée, rien ne change. L'effort est `EFFORT_<AGENT>` s'il est renseigné, sinon le paramètre n'est pas envoyé. L'appel est diffusé (`messages.stream()` puis `get_final_message()`) avec `max_tokens` à 32 000 (`MAX_TOKENS_DEFAUT`) : réflexion et réponse comptent dans ce plafond. Un JSON invalide est relancé une seule fois. Les mesures renvoyées servent au coût : `agent`, `modele`, `effort`, `appels`, `relances_json`, `tokens_entree`, `tokens_sortie`, `duree_s`. Une variable `MODELE_TEXTE` absente, un `EFFORT_<AGENT>` invalide, un refus ou une réponse tronquée lèvent `ErreurAgent`. Après un appel, l'erreur porte les mesures dans `ErreurAgent.mesures` (jetons déjà consommés, relance comprise), et le message d'une réponse tronquée donne les jetons de sortie : l'Orchestrateur peut compter ce coût perdu.
+
+Réflexion et troncature (fix/troncature) : `claude-sonnet-5` réfléchit par défaut (réflexion adaptative, effort `high`), et les jetons de réflexion comptent dans `max_tokens`. Avec 16 000 en non diffusé, 3 appels sur 6 au Scénariste s'arrêtaient sur `max_tokens`. Deux leviers, tous deux donnés par la documentation : effort `medium` (moins de réflexion, donc moins de coût et de durée) et `max_tokens` relevé, ce qui impose le streaming car le SDK refuse un appel non diffusé au-delà de 21 333 jetons (`ValueError`). Sources : https://platform.claude.com/docs/en/build-with-claude/thinking, https://platform.claude.com/docs/en/build-with-claude/effort, https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5 (« Calibrating effort and thinking depth »), https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python#long-requests, `_calculate_nonstreaming_timeout()` dans `anthropic/_base_client.py` 2.20.0.
+
+Mesures réelles à l'effort `medium` (`claude-sonnet-5`, 4 chapitres et 6 analyses) : aucune troncature sur 14 appels. Scénariste : 2 805 à 4 595 jetons de sortie, 33 à 55 s (avant : 4 600 à 16 000 et 3 troncatures sur 6). Analyse des fixtures d'or : 2 410 à 3 199 jetons, 23 à 31 s, contre 6 557 à 6 799 et 68 à 69 s à l'effort par défaut sur les mêmes fixtures. Léo : même verdict (`valide`) et même score (8,4) aux deux efforts. Nina : `valide` 8,2 en `medium`, `bloque` 8,0 en `high`, un seul tirage de chaque, à surveiller. Le chapitre Léo n° 2 est bloqué aux deux efforts pour le même motif (`comportements_dangereux`), écart de score 0,1.
 
 Le journal `journaux/<id>.md` reçoit une entrée par chapitre validé ; `prochain_numero()` donne le numéro du chapitre suivant.
 
@@ -177,7 +182,7 @@ Hypothèses :
 
 - Journal tronqué au-delà de 4 000 mots (`SEUIL_JOURNAL_MOTS`) : on garde les entrées des 5 derniers chapitres, précédées de la liste des faits établis de tous les chapitres (lignes « Faits établis » du journal). Un journal de moins de 6 chapitres est toujours transmis en entier. Valeur de départ non mesurée, à ajuster quand un vrai journal s'allonge.
 - La fin suit docs/CHANTIER.md (§ 4 et annexe A) : épreuve résolue par le héros, puis fin suspendue sur un mystère à l'instant où tout bascule, et deux choix sûrs et tentants.
-- Réponse tronquée : le modèle du Scénariste réfléchit avant d'écrire, et la sortie varie fortement d'un appel à l'autre (de 4 600 à 16 000 tokens pour un chapitre 1). Avec `MAX_TOKENS_DEFAUT` à 16 000, une partie des appels lève `ErreurAgent` « max_tokens atteint » : 1 sur 4 avec l'ancien prompt, 3 sur 6 avec l'actuel, sur de petits échantillons. Ce n'est pas corrigé ici : à traiter dans `commun.py` avant l'Orchestrateur, après vérification de la documentation officielle.
+- Réponse tronquée : corrigée par fix/troncature (effort `medium` et appel diffusé à 32 000 jetons, voir « Appel des agents texte »). Avant, la sortie variait de 4 600 à 16 000 tokens pour un chapitre 1, et 3 appels sur 6 s'arrêtaient sur `max_tokens`.
 
 Limites :
 
@@ -217,7 +222,7 @@ Hypothèses :
 
 Limites, constatées sur `claude-sonnet-5` :
 
-- Un appel coûte environ 7 400 à 9 800 jetons en entrée et 4 400 à 8 300 en sortie, pour 43 à 86 s.
+- Un appel coûte environ 7 400 à 9 800 jetons en entrée et 4 400 à 8 300 en sortie, pour 43 à 86 s, à l'effort par défaut (`high`). À l'effort `medium` : 2 400 à 4 800 en sortie, pour 23 à 49 s (6 appels).
 - Le jugement varie d'un appel à l'autre : une expression anodine (« avant de partir pour de bon », à propos d'un gardien de phare) a été jugée une fois comme évoquant la `perte d'un parent`, conformément à la consigne « dans le doute, considère-la présente ».
 - Deux corrections peuvent se contredire : une correction de `stereotypes` demandant à un proche de trouver l'indice a fait baisser `heros_actif` au tour suivant. Le prompt interdit depuis qu'une correction dégrade un autre critère, en particulier `heros_actif` (non remesuré).
 

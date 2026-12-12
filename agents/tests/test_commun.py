@@ -16,9 +16,25 @@ class FauxClient:
         self.reponses, self.requetes = list(reponses), []
         self.messages = self
 
-    def create(self, **kwargs):
+    def stream(self, **kwargs):
         self.requetes.append(kwargs)
-        return self.reponses.pop(0)
+        return FauxFlux(self.reponses.pop(0))
+
+
+class FauxFlux:
+    """Imite le gestionnaire de contexte de messages.stream() : seul le message final est lu."""
+
+    def __init__(self, rep):
+        self.rep = rep
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.rep
 
 
 @pytest.fixture
@@ -73,8 +89,32 @@ def test_modele_absent(config, monkeypatch):
 
 
 def test_reponse_tronquee(config, monkeypatch):
-    brancher(monkeypatch, reponse('{"ok"', stop="max_tokens"))
-    with pytest.raises(commun.ErreurAgent, match="tronquée"):
+    brancher(monkeypatch, reponse("pas du json"), reponse('{"ok"', stop="max_tokens"))
+    with pytest.raises(commun.ErreurAgent, match="tronquée.*10 jetons de sortie") as e:
+        commun.appeler_agent("essai", "bonjour")
+    assert e.value.mesures["tokens_sortie"] == 10 and e.value.mesures["appels"] == 2
+    assert isinstance(e.value.mesures["duree_s"], float)
+
+
+def test_effort_absent_non_envoye(config, monkeypatch):
+    monkeypatch.delenv("EFFORT_ESSAI", raising=False)
+    faux = brancher(monkeypatch, reponse('{"ok": true}'))
+    _, mesures = commun.appeler_agent("essai", "bonjour")
+    assert "output_config" not in faux.requetes[0] and mesures["effort"] is None
+    assert faux.requetes[0]["max_tokens"] == commun.MAX_TOKENS_DEFAUT
+
+
+def test_effort_par_agent(config, monkeypatch):
+    monkeypatch.setenv("EFFORT_ESSAI", " Medium ")
+    faux = brancher(monkeypatch, reponse("non"), reponse('{"ok": true}'))
+    _, mesures = commun.appeler_agent("essai", "bonjour")
+    assert all(r["output_config"] == {"effort": "medium"} for r in faux.requetes)
+    assert mesures["effort"] == "medium"
+
+
+def test_effort_invalide(config, monkeypatch):
+    monkeypatch.setenv("EFFORT_ESSAI", "moyen")
+    with pytest.raises(commun.ErreurAgent, match="EFFORT_ESSAI"):
         commun.appeler_agent("essai", "bonjour")
 
 

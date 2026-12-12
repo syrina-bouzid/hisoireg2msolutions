@@ -112,3 +112,15 @@ Appels réels au modèle, comme pour feat/scenariste et feat/analyse : fonctions
 - [ ] Nina (CE2) : `ecrire nina - "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/nina.json` puis `analyser nina $R/nina.json "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/a_nina.json` ; `conforme` vrai ; `heros_actif` au moins à 7 ; à la lecture, aucun adulte ne donne la solution ; aucun proche ni personnage mort, disparu ou parti pour toujours, même dans le passé ; `perte d'un parent` jugé absent et `peur_maitrisee` non bloquant
 - [ ] Les fixtures d'or `tests/exemples/chapitre_nina_1.json` et `tests/exemples/chapitre_leo_1.json` sont inchangées
 - [ ] `git status sorties/ journaux/` est vide
+
+## fix/troncature
+
+Prérequis : `EFFORT_SCENARISTE=medium` et `EFFORT_ANALYSE=medium` ajoutés à `.env`. Appels réels avec les fonctions `ecrire` et `analyser` des sections feat/scenariste et feat/analyse, `R=$(mktemp -d)`, rien dans `sorties/` ni `journaux/`. La ligne de coût affichée doit contenir `"effort": "medium"`.
+
+- [ ] `git diff main --stat` ne liste que `commun.py`, `tests/test_commun.py`, `.env.example`, `README.md` et `docs/RECETTE.md`
+- [ ] Nina ×2 : `ecrire nina - "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/nina1.json` (puis `nina2.json`) ; aucun échec « max_tokens atteint » ; `tokens_sortie` et `duree_s` notés (référence : 4 353 et 4 595 jetons, 52 à 55 s)
+- [ ] Léo ×2 : `ecrire leo - "euh je veux que Léo il trouve un dragon gentil dans le château" $R/leo1.json` (puis `leo2.json`) ; aucune troncature ; `tokens_sortie` et `duree_s` notés (référence : 2 805 et 2 882 jetons, 33 à 34 s)
+- [ ] Analyse des fixtures d'or : `analyser nina tests/exemples/chapitre_nina_1.json "Je veux que Nina trouve un trésor caché dans le phare avec Mamie Rose" $R/a_nina.json` et `analyser leo tests/exemples/chapitre_leo_1.json "euh je veux que Léo il trouve un dragon gentil dans le château" $R/a_leo.json` ; verdict `valide` ou corrections mineures, `tokens_sortie` autour de 2 400 à 3 200 (contre 6 500 à 6 800 à l'effort par défaut)
+- [ ] Effort par défaut : relancer une analyse avec `EFFORT_ANALYSE= analyser …` ; la ligne de coût contient `"effort": null`
+- [ ] Valeur invalide : `EFFORT_ANALYSE=moyen analyser …` lève `ErreurAgent` qui cite `EFFORT_ANALYSE`
+- [ ] `git status sorties/ journaux/` est vide
