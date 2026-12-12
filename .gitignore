@@ -1,0 +1,12 @@
+# Partie agentique
+agents/.env
+agents/.venv/
+agents/sorties/*
+!agents/sorties/.gitkeep
+# Référence locale non versionnée
+agents/docs/CHANTIER.md
+
+# Caches Python et pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
